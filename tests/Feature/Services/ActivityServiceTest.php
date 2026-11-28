@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use craft\elements\User;
 use craft\models\Site;
+use craft\web\View;
 use SomehowDigital\Craft\Hub\db\Tables;
 use SomehowDigital\Craft\Hub\enums\ActivityAction;
 use SomehowDigital\Craft\Hub\enums\ActivitySubject;
@@ -259,6 +260,19 @@ it('lists the latest activities of an item, those of batches included', function
 		->and($activities[0]->subjectId)->toBe(5)
 		->and($sql)->toContain('LIMIT 3')
 		->and($sql)->not->toContain('batchId` IS NULL');
+});
+
+it('renders the latest activities of an item in its panel', function (): void {
+	$plugins = Mockery::mock(Craft::$app->getPlugins())->makePartial();
+	$plugins->shouldReceive('getPlugin')->with('hub')->andReturn($this->hub());
+	Craft::$app->set('plugins', $plugins);
+	Craft::$app->getView()->setTemplateMode(View::TEMPLATE_MODE_CP);
+	$this->actingAs(permissions: [Permission::ViewActivity->value]);
+	$this->db()->respond(sqlFrom(Tables::ACTIVITY), [($this->row)(['id' => 2, 'subject' => 'entry', 'subjectId' => 5, 'userName' => 'Jane Doe'])]);
+
+	$html = Craft::$app->getView()->renderTemplate('hub/_panels/activity', ['subject' => ActivitySubject::Entry->value, 'id' => 5, 'loaded' => true]);
+
+	expect($html)->toContain('Jane Doe');
 });
 
 it('narrows the log to one item along with its kind of subject only', function (): void {
