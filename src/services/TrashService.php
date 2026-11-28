@@ -204,6 +204,7 @@ final class TrashService extends Component
 			->select(['sourceId', 'targetId'])
 			->from([Table::RELATIONS])
 			->where(['or', ['sourceId' => array_keys($members)], ['targetId' => array_keys($members)]])
+			->andWhere(ReferenceService::liveFieldCondition('fieldId'))
 			->all();
 
 		foreach ($rows as $row) {

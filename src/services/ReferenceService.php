@@ -225,6 +225,7 @@ final class ReferenceService extends Component
 				'sources.draftId' => null,
 				'sources.revisionId' => null,
 			])
+			->andWhere(self::liveFieldCondition('relations.fieldId'))
 			->groupBy(['relations.targetId'])
 			->all();
 
@@ -234,6 +235,7 @@ final class ReferenceService extends Component
 			->innerJoin(['sources' => Table::ELEMENTS], '[[sources.id]] = [[hubReferences.sourceId]]')
 			->where(['hubReferences.targetId' => $elementIds])
 			->andWhere(['sources.dateDeleted' => null])
+			->andWhere(self::liveFieldCondition('hubReferences.fieldId'))
 			->groupBy(['hubReferences.targetId'])
 			->all();
 
@@ -284,6 +286,17 @@ final class ReferenceService extends Component
 			->innerJoin(['hubUserElements' => Table::ELEMENTS], '[[hubUserElements.id]] = [[hubUsers.id]]')
 			->where(['not', ['hubUsers.photoId' => null]])
 			->andWhere(['hubUserElements.dateDeleted' => null]);
+	}
+
+	/**
+	 * Condition leaving out the relations and reference tags of fields in the trash, which Craft keeps until it deletes the
+	 * fields for good, though nothing shows them any longer.
+	 *
+	 * @return list<mixed>
+	 */
+	public static function liveFieldCondition(string $column): array
+	{
+		return ['not in', $column, (new Query())->select(['id'])->from(Table::FIELDS)->where(['not', ['dateDeleted' => null]])];
 	}
 
 	/**
@@ -426,7 +439,8 @@ final class ReferenceService extends Component
 				'sources.dateDeleted' => null,
 				'sources.draftId' => null,
 				'sources.revisionId' => null,
-			]);
+			])
+			->andWhere(self::liveFieldCondition('relations.fieldId'));
 
 		$tags = (new Query())
 			->select([
@@ -438,7 +452,8 @@ final class ReferenceService extends Component
 			->from(['hubReferences' => Tables::REFERENCES])
 			->innerJoin(['sources' => Table::ELEMENTS], '[[sources.id]] = [[hubReferences.sourceId]]')
 			->where(['hubReferences.targetId' => $targetIds])
-			->andWhere(['sources.dateDeleted' => null]);
+			->andWhere(['sources.dateDeleted' => null])
+			->andWhere(self::liveFieldCondition('hubReferences.fieldId'));
 
 		return [$relations, $tags];
 	}
@@ -528,6 +543,7 @@ final class ReferenceService extends Component
 			->innerJoin(['targets' => Table::ELEMENTS], '[[targets.id]] = [[relations.targetId]]')
 			->where(['relations.sourceId' => $sourceIds])
 			->andWhere($live)
+			->andWhere(self::liveFieldCondition('relations.fieldId'))
 			->all();
 
 		$tags = (new Query())
@@ -537,6 +553,7 @@ final class ReferenceService extends Component
 			->innerJoin(['targets' => Table::ELEMENTS], '[[targets.id]] = [[hubReferences.targetId]]')
 			->where(['hubReferences.sourceId' => $sourceIds])
 			->andWhere($live)
+			->andWhere(self::liveFieldCondition('hubReferences.fieldId'))
 			->all();
 
 		return [...$relations, ...$tags];

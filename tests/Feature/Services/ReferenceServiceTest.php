@@ -43,7 +43,8 @@ it('finds the live elements referencing an element', function (): void {
 		->and($references[0]->element->id)->toBe(2)
 		->and($references[0]->paths)->toBe(['Related' => ['label' => 'Related', 'field' => $this->related]])
 		->and($sql)->toContain('`relations`.`targetId`=1')
-		->and($sql)->toContain('`sources`.`revisionId` IS NULL');
+		->and($sql)->toContain('`sources`.`revisionId` IS NULL')
+		->and($sql)->toContain(sqlLiveField('`relations`.`fieldId`'));
 });
 
 it('leaves out the elements the user may not view', function (): void {
@@ -180,7 +181,9 @@ it('counts the live references of elements', function (): void {
 	]);
 
 	expect($this->hub()->references->getReferenceCounts([1, 4, 5]))->toBe([1 => 3, 4 => 1])
-		->and($this->db()->queriesMatching('FROM {{%relations}} {{relations}}')[0])->toContain('`relations`.`targetId` IN (1, 4, 5)');
+		->and($this->db()->queriesMatching('FROM {{%relations}} {{relations}}')[0])->toContain('`relations`.`targetId` IN (1, 4, 5)')
+		->and($this->db()->queriesMatching('FROM {{%relations}} {{relations}}')[0])->toContain(sqlLiveField('`relations`.`fieldId`'))
+		->and($this->db()->queriesMatching('FROM {{%hub_references}} {{hubReferences}}')[0])->toContain(sqlLiveField('`hubReferences`.`fieldId`'));
 });
 
 it('counts the references of no elements without a query', function (): void {
@@ -199,7 +202,8 @@ it('finds the elements referencing an element through reference tags, by the fie
 	expect($references)->toHaveCount(1)
 		->and($references[0]->paths)->toBe(['Body' => ['label' => 'Body', 'field' => $text]])
 		->and($sql)->toContain('`hubReferences`.`targetId`=1')
-		->and($sql)->toContain('`sources`.`dateDeleted` IS NULL');
+		->and($sql)->toContain('`sources`.`dateDeleted` IS NULL')
+		->and($sql)->toContain(sqlLiveField('`hubReferences`.`fieldId`'));
 });
 
 it('counts the reference tags of elements along with their relations', function (): void {
@@ -332,7 +336,9 @@ it('finds the elements an element references, by the fields of its nested entrie
 
 	expect($references)->toHaveCount(1)
 		->and($references[0]->element)->toBe($referenced)
-		->and(array_keys($references[0]->paths))->toBe(['Related', 'Blocks → Related']);
+		->and(array_keys($references[0]->paths))->toBe(['Related', 'Blocks → Related'])
+		->and($this->db()->queriesMatching('FROM {{%relations}} {{relations}}')[0])->toContain(sqlLiveField('`relations`.`fieldId`'))
+		->and($this->db()->queriesMatching('FROM {{%hub_references}} {{hubReferences}}')[0])->toContain(sqlLiveField('`hubReferences`.`fieldId`'));
 });
 
 it('leaves out the elements referenced that the user may not view', function (): void {

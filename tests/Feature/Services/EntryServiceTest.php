@@ -107,6 +107,8 @@ it('narrows the entries by usage and number of references, relations and referen
 		->and(at($conditions, 2, 1, 0))->toBe('>=')
 		->and(asString(at($conditions, 2, 1, 1)))->toContain('FROM `hub_references` `hubReferences`')
 		->and(asString(at($conditions, 2, 1, 1)))->toContain('FROM `relations` `hubRelations`')
+		->and(asString(at($conditions, 2, 1, 1)))->toContain('`hubRelations`.`fieldId` NOT IN (SELECT `id`')
+		->and(asString(at($conditions, 2, 1, 1)))->toContain('`hubReferences`.`fieldId` NOT IN (SELECT `id`')
 		->and(at($conditions, 2, 1, 2))->toBe(2)
 		->and(at($conditions, 2, 2))->toBe([]);
 })->with([

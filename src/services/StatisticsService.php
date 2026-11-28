@@ -277,6 +277,7 @@ final class StatisticsService extends Component
 				'hubSources.draftId' => null,
 				'hubSources.revisionId' => null,
 			])
+			->andWhere(ReferenceService::liveFieldCondition('hubRelations.fieldId'))
 			->andWhere([
 				'or',
 				['hubRelations.sourceSiteId' => null],
@@ -296,6 +297,7 @@ final class StatisticsService extends Component
 			->innerJoin(['hubTagSources' => Table::ELEMENTS], '[[hubTagSources.id]] = [[hubReferences.sourceId]]')
 			->where('[[hubReferences.targetId]] = [[assets.id]]')
 			->andWhere(['hubTagSources.dateDeleted' => null])
+			->andWhere(ReferenceService::liveFieldCondition('hubReferences.fieldId'))
 			->andWhere(['hubReferences.sourceSiteId' => $siteIds]);
 
 		$isUsed = sprintf(
@@ -507,14 +509,16 @@ final class StatisticsService extends Component
 				'hubSources.dateDeleted' => null,
 				'hubSources.draftId' => null,
 				'hubSources.revisionId' => null,
-			]);
+			])
+			->andWhere(ReferenceService::liveFieldCondition('hubRelations.fieldId'));
 
 		$tagged = (new Query())
 			->select(new Expression($this->concatIds('[[hubReferences.sourceSiteId]]', true)))
 			->from(['hubReferences' => Tables::REFERENCES])
 			->innerJoin(['hubTagSources' => Table::ELEMENTS], '[[hubTagSources.id]] = [[hubReferences.sourceId]]')
 			->where('[[hubReferences.targetId]] = [[assets.id]]')
-			->andWhere(['hubTagSources.dateDeleted' => null]);
+			->andWhere(['hubTagSources.dateDeleted' => null])
+			->andWhere(ReferenceService::liveFieldCondition('hubReferences.fieldId'));
 
 		// Alternative text of the asset itself counts for every site.
 		$alt = (new Query())
@@ -688,7 +692,8 @@ final class StatisticsService extends Component
 				'sources.draftId' => null,
 				'sources.revisionId' => null,
 				'targetElements.dateDeleted' => null,
-			]);
+			])
+			->andWhere(ReferenceService::liveFieldCondition('relations.fieldId'));
 	}
 
 	/**

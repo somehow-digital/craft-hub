@@ -117,7 +117,8 @@ it('reads reference counts grouped by field and target section or volume', funct
 		->and([$rows[0]['stats']->references, $rows[0]['stats']->sources, $rows[0]['stats']->targets])->toBe([6, 3, 2])
 		->and($sql)->toContain('`relations`.`sourceSiteId` IN (1, 2)')
 		->and($sql)->toContain('`sources`.`draftId` IS NULL')
-		->and($sql)->toContain('`targetElements`.`dateDeleted` IS NULL');
+		->and($sql)->toContain('`targetElements`.`dateDeleted` IS NULL')
+		->and($sql)->toContain(sqlLiveField('`relations`.`fieldId`'));
 });
 
 it('sums references by any combination of field, section and volume', function (): void {
@@ -144,6 +145,8 @@ it('counts assets on the given sites, with their references and alternative text
 	$sql = $this->db()->queriesMatching('{{hubAssetRows}}')[0];
 
 	expect($sql)->toContain('`hubRelations`.`sourceSiteId` IN (1, 2)')
+		->and($sql)->toContain('`hubRelations`.`fieldId` NOT IN (SELECT `id`')
+		->and($sql)->toContain('`hubReferences`.`fieldId` NOT IN (SELECT `id`')
 		->and($sql)->toContain('`hubAssetsSites`.`siteId` IN (1, 2)')
 		->and($sql)->toContain('`elements_sites`.`siteId` IN (1, 2)')
 		->and($sql)->toContain("`assets`.`kind` = 'image'")
@@ -194,6 +197,8 @@ it('collects the assets of all sites for a snapshot, used from the sites of thei
 	])
 		->and($sql)->toContain('GROUP_CONCAT(DISTINCT COALESCE(`hubRelations`.`sourceSiteId`, 0)')
 		->and($sql)->toContain('GROUP_CONCAT(DISTINCT `hubReferences`.`sourceSiteId`')
+		->and($sql)->toContain(sqlLiveField('`hubRelations`.`fieldId`'))
+		->and($sql)->toContain(sqlLiveField('`hubReferences`.`fieldId`'))
 		->and($sql)->toContain("CASE WHEN COALESCE(`assets`.`alt`, '') <> '' THEN '0'")
 		->and($sql)->not->toContain('`hubRelations`.`sourceSiteId` IN')
 		->and($sql)->toContain('GROUP BY `volumeId`, `kind`, `sites`, `usedSites`, `taggedSites`, `altSites`');
