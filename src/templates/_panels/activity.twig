@@ -4,10 +4,10 @@
 
 	Variables: subject (value of ActivitySubject), id, loaded
 #}
-{% set activityLog = craft.app.plugins.getPlugin('hub').activity %}
+{% set plugin = craft.app.plugins.getPlugin('hub') %}
 
-{% if activityLog.canView() %}
-	{% set activities = (loaded ?? false) ? activityLog.getItemActivities(enum('SomehowDigital\\Craft\\Hub\\enums\\ActivitySubject').from(subject), id) : [] %}
+{% if plugin.activity.canView() %}
+	{% set activities = (loaded ?? false) ? plugin.feed.getItemActivities(enum('SomehowDigital\\Craft\\Hub\\enums\\ActivitySubject').from(subject), id) : [] %}
 
 	{% embed 'hub/_components/panel' with {
 		heading: 'Activity'|t('hub'),
