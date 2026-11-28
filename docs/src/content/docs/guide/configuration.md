@@ -63,4 +63,5 @@ _Hub → Settings_ has a tab per area. Most map to the settings above, and some 
 | **Maintainers** | Whether [maintainers](/features/maintainers/) are enabled.                                                         |
 | **Statistics**  | [Statistics](/features/statistics/) and [snapshots](/features/snapshots/): their switches, interval and retention. |
 | **Activity**    | The [activity log](/features/activity/): its switch, retention and whether drafts are recorded.                    |
+| **Usage**       | The [usage on the site](/features/references-and-edits/#usage-on-the-site): its switch and retention.              |
 | **Trash**       | The [trash](/features/trash/) tab and whether the files of trashed assets are kept.                                |

@@ -11,7 +11,7 @@ use SomehowDigital\Craft\Hub\models\Settings;
 use yii\web\Response;
 
 /**
- * The maintainers, statistics, activity and trash tabs of the settings page, editing the plugin's settings, for admins,
+ * The maintainers, statistics, activity, usage and trash tabs of the settings page, editing the plugin's settings, for admins,
  * read-only while admin changes aren't allowed. The settings page itself leads to its first tab the user may open: the
  * filters, the labels or the diagnostics tab, or the statistics tab. Each tab saves only its own settings, the labels
  * and diagnostics tabs switching theirs too.
@@ -71,6 +71,16 @@ final class SettingsController extends BaseController
 		$this->requireAdmin(false);
 
 		return $this->renderTemplate('hub/pages/settings/activity', $this->settingsVariables($settings));
+	}
+
+	/**
+	 * Form of the settings of the usage on the site; settings that failed to save are passed back to it.
+	 */
+	public function actionUsage(?Settings $settings = null): Response
+	{
+		$this->requireAdmin(false);
+
+		return $this->renderTemplate('hub/pages/settings/usage', $this->settingsVariables($settings));
 	}
 
 	/**

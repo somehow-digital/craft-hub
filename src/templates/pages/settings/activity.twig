@@ -1,5 +1,5 @@
 {#
-	The activity tab of the settings page, switching the activity log and the recording of the usage on the site, and setting what they record and how long they keep it,
+	The activity tab of the settings page, switching the activity log and setting what it records and how long it keeps it,
 	for admins.
 
 	Variables: settings (see Settings), overrides (names of the settings overridden by `config/hub.php`), readOnly
@@ -34,24 +34,6 @@
 			{{ include('hub/_components/setting', {name: 'activityDrafts', field: {
 				label: 'Activity of Drafts'|t('hub'),
 				instructions: 'Whether drafts created and deleted are recorded in the activity log too, rather than only once they’re applied.'|t('hub'),
-			},
-			overrides: overrides,
-			readOnly: readOnly,
-			settings: settings}, false) }}
-
-			{{ include('hub/_components/setting', {name: 'enableUsage', field: {
-				label: 'Usage on the Site'|t('hub'),
-				instructions: 'Whether the entries and assets the pages of the site load are recorded, so their usage tabs show the pages they’re shown on.'|t('hub'),
-			},
-			overrides: overrides,
-			readOnly: readOnly,
-			settings: settings}, false) }}
-
-			{{ include('hub/_components/setting', {name: 'usageRetentionDays', field: {
-				label: 'Usage Retention'|t('hub'),
-				instructions: 'Pages not visited for this many days are forgotten along with Craft’s garbage. Set it to 0 to keep them forever.'|t('hub'),
-				min: 0,
-				unit: 'days'|t('hub'),
 			},
 			overrides: overrides,
 			readOnly: readOnly,

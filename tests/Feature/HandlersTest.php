@@ -83,8 +83,9 @@ it('routes the Hub pages to their controllers', function (): void {
 		'hub/manage/settings/maintainers' => 'hub/settings/maintainers',
 		'hub/manage/settings/statistics' => 'hub/settings/statistics',
 		'hub/manage/settings/activity' => 'hub/settings/activity',
+		'hub/manage/settings/usage' => 'hub/settings/usage',
 		'hub/manage/settings/trash' => 'hub/settings/trash',
-	])->and($event->rules)->toHaveCount(60);
+	])->and($event->rules)->toHaveCount(61);
 
 	foreach (array_unique(array_filter($event->rules, is_string(...))) as $route) {
 		[, $controller, $action] = explode('/', $route);
