@@ -110,12 +110,16 @@ final class FilesController extends BaseController
 		$this->requireViewable($asset);
 		// Images always have the tab, so their transforms are only read for it.
 		$transforms = $asset->kind !== Asset::KIND_IMAGE || $tab === self::TAB_TRANSFORMS ? $files->getTransforms($asset) : [];
-		$tab = $this->detailTab($tab, $this->hasTransforms($asset, $transforms) ? [self::TAB_TRANSFORMS] : []);
+		// The history tab holds the activity of the file, for users who may view it.
+		$hasHistory = Hub::getInstance()->activity->canView();
+		$tab = $this->detailTab($tab, [...($this->hasTransforms($asset, $transforms) ? [self::TAB_TRANSFORMS] : []), ...($hasHistory ? [self::TAB_HISTORY] : [])]);
 		$isPlayable = $asset->kind === Asset::KIND_VIDEO && Classifier::isPlayableVideo($asset->getMimeType());
 
-		$panel = $this->renderPanel($tab === self::TAB_DIAGNOSTICS
-			? $this->checksPanel(fn() => Hub::getInstance()->checks->forFile($asset))
-			: $this->overviewPanels($asset, $isPlayable));
+		$panel = $this->renderPanel(match ($tab) {
+			self::TAB_DIAGNOSTICS => $this->checksPanel(fn() => Hub::getInstance()->checks->forFile($asset)),
+			self::TAB_HISTORY => ['activity' => fn(): array => ['hub/_panels/activity', ['subject' => ActivitySubject::Asset->value, 'id' => $asset->id]]],
+			default => $this->overviewPanels($asset, $isPlayable),
+		});
 
 		if ($panel instanceof Response) {
 			return $panel;
@@ -130,8 +134,10 @@ final class FilesController extends BaseController
 				'referenceCount' => $references->countReferences($asset),
 				'referencedCount' => $references->countReferenced($asset),
 				'siteCount' => $files->countSiteVariants($asset),
+				'usageCount' => Hub::getInstance()->usages->isEnabled() ? Hub::getInstance()->usages->countUsages($asset) : null,
 			] : []),
 			'hasTransforms' => $this->hasTransforms($asset, $transforms),
+			'hasHistory' => $hasHistory,
 			'isPlayable' => $isPlayable,
 			'canDeleteTransforms' => Hub::getInstance()->access->canAct(Page::Assets, Permission::DeleteTransforms->value) && Craft::$app->getElements()->canSave($asset),
 			'canDownload' => Hub::getInstance()->access->canAct(Page::Assets, Permission::DownloadAssets->value),
@@ -226,7 +232,7 @@ final class FilesController extends BaseController
 			'sites' => fn(): array => ['hub/_panels/files/sites', ['sites' => $hub->files->getSiteVariants($asset), 'isImage' => $asset->kind === Asset::KIND_IMAGE]],
 			'references' => fn(): array => ['hub/_panels/files/references', ['references' => $hub->references->getReferences($asset)]],
 			'referenced' => fn(): array => ['hub/_panels/referenced', ['referenced' => $hub->references->getReferenced($asset)]],
-			'activity' => fn(): array => ['hub/_panels/activity', ['subject' => ActivitySubject::Asset->value, 'id' => $asset->id]],
+			'usages' => fn(): array => ['hub/_panels/usages', ['usages' => $hub->usages->getUsages($asset), 'total' => $hub->usages->countUsages($asset)]],
 		];
 	}
 

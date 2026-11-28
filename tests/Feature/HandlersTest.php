@@ -50,7 +50,7 @@ it('routes the Hub pages to their controllers', function (): void {
 		'hub/data/assets/diagnostics' => 'hub/files/diagnostics',
 		'hub/data/assets/trash' => 'hub/files/trash',
 		'hub/data/assets/<id:\d+>' => 'hub/files/view',
-		'hub/data/assets/<id:\d+>/<tab:transforms|diagnostics>' => 'hub/files/view',
+		'hub/data/assets/<id:\d+>/<tab:transforms|history|diagnostics>' => 'hub/files/view',
 		'hub/data/users' => 'hub/users/index',
 		'hub/data/users/diagnostics' => 'hub/users/diagnostics',
 		'hub/data/users/groups' => 'hub/users/groups',
@@ -558,4 +558,37 @@ it('renders the panel of a user group, linking to its Hub page', function (): vo
 	expect($html)->toContain('data-hub-sidebar-labels="' . ColumnService::LIST_USER_GROUPS . '"')
 		->and($html)->toContain('data-hub-sidebar-id="3"')
 		->and($html)->toContain('hub/data/users/groups/3');
+});
+
+it('renders the pages of the site showing an element in its panel, opening each', function (): void {
+	$plugins = Mockery::mock(Craft::$app->getPlugins())->makePartial();
+	$plugins->shouldReceive('getPlugin')->with('hub')->andReturn($this->hub());
+	Craft::$app->set('plugins', $plugins);
+	Craft::$app->getView()->setTemplateMode(View::TEMPLATE_MODE_CP);
+	$usage = ['url' => 'https://example.com/news', 'path' => '/news', 'siteId' => 1, 'page' => null, 'own' => false, 'template' => '_partials/footer', 'dateSeen' => new DateTime()];
+
+	$html = Craft::$app->getView()->renderTemplate('hub/_sidebar/hub', [
+		'element' => new UserGroup(['id' => 3, 'name' => 'Editors']),
+		'list' => ColumnService::LIST_USER_GROUPS,
+		'maintainers' => [],
+		'activitySubject' => 'userGroup',
+		'labels' => null,
+		'allLabels' => null,
+		'canManageLabels' => false,
+		'checks' => null,
+		'lastEdit' => null,
+		'references' => null,
+		'referenced' => null,
+		'usages' => array_fill(0, 10, $usage),
+		'usageCount' => 30,
+		'maintained' => [],
+		'activities' => null,
+	]);
+
+	expect($html)->toContain('data-hub-sidebar-section="usages"')
+		->and($html)->toContain('>30<')
+		->and(substr_count($html, 'class="hub-sidebar__visit" href="https://example.com/news"'))->toBe(10)
+		->and($html)->toContain('<code class="hub-sidebar__path-text">/news</code>')
+		->and($html)->toContain('<span>_partials/footer</span>')
+		->and($html)->toContain('Show all pages');
 });

@@ -113,7 +113,8 @@ final class EntriesController extends BaseController
 		// Entries without versioning have no revisions, but can have drafts.
 		$hasRevisions = $entry->hasRevisions();
 		$draftCount = !$hasRevisions || $tab === self::TAB_HISTORY ? $hub->queries->total($entries->getDraftsQuery($entry)) : 0;
-		$hasHistory = $hasRevisions || $draftCount > 0;
+		// The activity of the entry is on its history tab too.
+		$hasHistory = $hasRevisions || $draftCount > 0 || $hub->activity->canView();
 		$tab = $this->detailTab($tab, $hasHistory ? [self::TAB_HISTORY] : []);
 
 		$panel = $this->renderPanel(match ($tab) {
@@ -145,6 +146,7 @@ final class EntriesController extends BaseController
 				'referenceCount' => $references->countReferences($entry),
 				'referencedCount' => $references->countReferenced($entry),
 				'siteCount' => $hub->queries->total($entries->getSiteVariantsQuery($entry)),
+				'usageCount' => $hub->usages->isEnabled() ? $hub->usages->countUsages($entry) : null,
 			] : []),
 			...($tab === self::TAB_HISTORY ? [
 				'revisionCount' => $revisionCount,
@@ -221,7 +223,7 @@ final class EntriesController extends BaseController
 			'sites' => fn(): array => ['hub/_panels/entries/sites', ['sites' => $hub->entries->getSiteVariantsQuery($entry)->all()]],
 			'references' => fn(): array => ['hub/_panels/entries/references', ['references' => $hub->references->getReferences($entry)]],
 			'referenced' => fn(): array => ['hub/_panels/referenced', ['referenced' => $hub->references->getReferenced($entry)]],
-			'activity' => fn(): array => ['hub/_panels/activity', ['subject' => ActivitySubject::Entry->value, 'id' => $entry->id]],
+			'usages' => fn(): array => ['hub/_panels/usages', ['usages' => $hub->usages->getUsages($entry), 'total' => $hub->usages->countUsages($entry)]],
 		];
 	}
 
@@ -237,6 +239,7 @@ final class EntriesController extends BaseController
 
 		return [
 			'drafts' => fn(): array => ['hub/_panels/entries/drafts', ['entry' => $entry, 'drafts' => $entries->getDraftsQuery($entry)->all()]],
+			'activity' => fn(): array => ['hub/_panels/activity', ['subject' => ActivitySubject::Entry->value, 'id' => $entry->id]],
 			...($entry->hasRevisions() ? ['revisions' => function () use ($entry, $entries): array {
 				[$pageInfo, $revisions] = Hub::getInstance()->queries->paginateQuery($this->paginator(), $entries->getRevisionsQuery($entry));
 

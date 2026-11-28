@@ -1,0 +1,71 @@
+{#
+	Panel with the pages of the site showing an entry or asset, last seen first: the element each page is of, its path, the
+	template loading the element, the site, on multi-site installs, and when it was last seen, opening the page by the icon
+	at its end. Its page counts them; loaded (see BaseController::renderPanel()), it lists them, the first ones only.
+
+	Variables: count (see UsageService::countUsages()), or usages (see UsageService::getUsages()) and their total once loaded
+#}
+{% embed 'hub/_components/panel' with {
+	heading: 'Pages'|t('hub'),
+	description: 'Pages of the site that loaded this element when they were last visited. Pages served from a static cache are only seen as the cache is generated, and files opened directly by their URL aren’t seen.'|t('hub'),
+	icon: 'browser',
+	color: 'green',
+	count: (loaded ?? false) ? total : count,
+	panelKey: 'usages',
+	loaded: loaded ?? false,
+	usages: usages ?? null,
+	total: total ?? 0,
+} only %}
+	{% block body %}
+		{% import 'hub/_components/macros' as hub %}
+		{% if usages|length %}
+			<div class="hub-table">
+				<table class="data fullwidth">
+					<thead>
+						<tr>
+							<th>{{ 'Page'|t('hub') }}</th>
+							<th>{{ 'URI'|t('hub') }}</th>
+							<th>{{ 'Template'|t('app') }}</th>
+							{% if craft.app.isMultiSite %}
+								<th>{{ 'Site'|t('app') }}</th>
+							{% endif %}
+							<th>{{ 'Last seen'|t('hub') }}</th>
+							<th><span class="visually-hidden">{{ 'URL'|t('app') }}</span></th>
+						</tr>
+					</thead>
+					<tbody>
+						{% for usage in usages %}
+							<tr>
+								<td>
+									<span class="hub-inline">
+										{% if usage.page %}{{ hub.element(usage.page) }}{% else %}<span class="hub-muted">—</span>{% endif %}
+										{% if usage.own %}{{ hub.badge('Own page'|t('hub'), 'green', null, 'house') }}{% endif %}
+									</span>
+								</td>
+								<td><code>{{ usage.path }}</code></td>
+								<td>{% if usage.template %}<code>{{ usage.template }}</code>{% else %}<span class="hub-muted" title="{{ 'Loaded outside of templates, like the element of the page itself'|t('hub') }}">—</span>{% endif %}</td>
+								{% if craft.app.isMultiSite %}
+									{% set site = craft.app.sites.getSiteById(usage.siteId) %}
+									<td>{% if site %}{{ site.name|t('site') }}{% else %}<span class="hub-muted">—</span>{% endif %}</td>
+								{% endif %}
+								<td>{{ hub.date(usage.dateSeen) }}</td>
+								<td class="hub-visit-cell">
+									{% if usage.url %}
+										<a class="hub-visit" href="{{ usage.url }}" target="_blank" rel="noopener" title="{{ 'Open page'|t('hub') }}" aria-label="{{ 'Open page'|t('hub') }}">{{ iconSvg('arrow-up-right-from-square') }}</a>
+									{% endif %}
+								</td>
+							</tr>
+						{% endfor %}
+					</tbody>
+				</table>
+			</div>
+			{% if total > usages|length %}
+				<footer class="hub-panel__footer">
+					<span class="hub-muted">{{ '{count, number} more'|t('hub', {count: total - usages|length}) }}</span>
+				</footer>
+			{% endif %}
+		{% else %}
+			{{ hub.emptyState('browser', 'No page of the site has shown this element yet.'|t('hub')) }}
+		{% endif %}
+	{% endblock %}
+{% endembed %}

@@ -1,6 +1,6 @@
 ---
 title: References and edits
-description: How Hub tells what is referenced and what is stale.
+description: How Hub tells what is referenced, where it's shown and what is stale.
 ---
 
 ## References
@@ -31,3 +31,17 @@ This tells whether entries are stale.
 
 - Entries existing when Hub is installed or updated get the date of their newest revision or change tracked by Craft made by a user, or of their last update if Craft knows neither.
 - Entries never edited since fall back to their last update.
+
+## Usage on the site
+
+References tell what _can_ show an element. To tell where it _is_ shown, Hub records the entries and assets each HTML page of the site loads, while `enableUsage` is on.
+
+- Pages are told by their site and path, without the query string, so they're opened by the site's current URL, like on staging, and recorded at most once an hour, or on their next visit once content (entries, assets, categories, globals or tags) is saved.
+- A page keeps what it loaded on its last visit, so what it no longer shows drops off.
+- Pages not visited for `usageRetentionDays` are forgotten.
+
+The **Usage** tab of entries and assets, and their edit sidebar, list these pages under _Pages_, with the element each page is of, the template that loaded it (e.g. an included partial), the site, on multi-site installs, and when it was last seen. An entry's own URL is marked as its own page, with the templates the entry was passed to instead (e.g. `index → entries/page`), leaving out the layouts they extend.
+
+:::note
+Previews, action requests (like GraphQL), error pages and other content types (like `sitemap.xml`) aren't recorded. Loaded isn't necessarily printed, pages served from a static cache are only seen as the cache is generated, parts served from `{% cache %}` tags keep the elements seen before, and files requested directly by their URL never reach Craft, so hotlinks aren't seen.
+:::

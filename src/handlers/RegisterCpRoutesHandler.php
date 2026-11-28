@@ -26,7 +26,7 @@ final class RegisterCpRoutesHandler
 
 	/** tabs listing the entries, assets, transforms or history of each detail page, by the path of its index page */
 	private const LIST_TABS = [
-		'hub/data/assets' => ['transforms'],
+		'hub/data/assets' => ['transforms', 'history'],
 		'hub/data/entries' => ['history'],
 		'hub/data/users' => ['entries', 'assets'],
 		'hub/structure/entry-types' => ['entries'],

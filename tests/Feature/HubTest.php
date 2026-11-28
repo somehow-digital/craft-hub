@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use craft\base\Element;
+use craft\elements\db\ElementQuery;
 use craft\elements\Entry;
 use craft\events\RegisterComponentTypesEvent;
 use craft\events\RegisterUserPermissionsEvent;
@@ -190,6 +191,7 @@ it('registers routes, the navigation and the entry sidebar on control panel requ
 });
 
 it('pushes a snapshot once one is due after control panel requests', function (): void {
+	Event::offAll();
 	$this->request(cp: true);
 	$this->createPlugin();
 	$this->db()->tables = [Tables::SNAPSHOTS];
@@ -199,7 +201,7 @@ it('pushes a snapshot once one is due after control panel requests', function ()
 	Event::trigger(WebApplication::class, WebApplication::EVENT_AFTER_REQUEST);
 });
 
-it('registers neither routes, the navigation nor the entry sidebar on site requests', function (): void {
+it('registers neither routes, the navigation nor the entry sidebar on site requests, but tracks the usage', function (): void {
 	Event::offAll();
 	$this->request(cp: false);
 	$this->createPlugin();
@@ -207,7 +209,7 @@ it('registers neither routes, the navigation nor the entry sidebar on site reque
 	expect(Event::hasHandlers(UrlManager::class, UrlManager::EVENT_REGISTER_CP_URL_RULES))->toBeFalse()
 		->and(Event::hasHandlers(Cp::class, Cp::EVENT_REGISTER_CP_NAV_ITEMS))->toBeFalse()
 		->and(Event::hasHandlers(Entry::class, Element::EVENT_DEFINE_SIDEBAR_HTML))->toBeFalse()
-		->and(Event::hasHandlers(WebApplication::class, WebApplication::EVENT_AFTER_REQUEST))->toBeFalse()
+		->and(Event::hasHandlers(ElementQuery::class, ElementQuery::EVENT_AFTER_POPULATE_ELEMENTS))->toBeTrue()
 		->and(Event::hasHandlers(UserPermissions::class, UserPermissions::EVENT_REGISTER_PERMISSIONS))->toBeTrue();
 });
 

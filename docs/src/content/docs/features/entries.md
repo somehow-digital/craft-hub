@@ -21,8 +21,8 @@ _Data → Entries_ lists the entries of all sections.
 ## Detail page
 
 - The entry on each site, and when and by whom it was last edited.
-- The elements referencing it and those it references.
-- A **History** tab with its saved drafts and, for entries with versioning, its revisions (the current one marked, with creators and notes).
+- A **Usage** tab with the entry on each site, the elements referencing it and those it references, and the pages of the site that showed it (see [usage on the site](/features/references-and-edits/#usage-on-the-site)).
+- A **History** tab with its saved drafts, for entries with versioning its revisions (the current one marked, with creators and notes), and its latest activity.
 
 The _View entry_ button follows the same preview targets as the list.
 
