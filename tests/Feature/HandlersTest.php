@@ -27,6 +27,7 @@ use SomehowDigital\Craft\Hub\handlers\DefineSidebarHtmlHandler;
 use SomehowDigital\Craft\Hub\handlers\RegisterCpNavItemsHandler;
 use SomehowDigital\Craft\Hub\handlers\RegisterCpRoutesHandler;
 use SomehowDigital\Craft\Hub\handlers\UserGroupSidebarHandler;
+use SomehowDigital\Craft\Hub\Hub;
 use SomehowDigital\Craft\Hub\models\Check;
 use SomehowDigital\Craft\Hub\models\MaintainerSource;
 use SomehowDigital\Craft\Hub\services\ColumnService;
@@ -136,6 +137,36 @@ function sidebarEvent(mixed $sender): DefineHtmlEvent
 	$event->sender = $sender;
 
 	return $event;
+}
+
+/**
+ * Renders the sidebar of a user group with the plugin, along with the variables given.
+ *
+ * @param array<string,mixed> $variables
+ */
+function renderSidebar(Hub $hub, array $variables): string
+{
+	$plugins = Mockery::mock(Craft::$app->getPlugins())->makePartial();
+	$plugins->shouldReceive('getPlugin')->with('hub')->andReturn($hub);
+	Craft::$app->set('plugins', $plugins);
+	Craft::$app->getView()->setTemplateMode(View::TEMPLATE_MODE_CP);
+
+	return Craft::$app->getView()->renderTemplate('hub/_sidebar/hub', [
+		'element' => new UserGroup(['id' => 3, 'name' => 'Editors']),
+		'list' => ColumnService::LIST_USER_GROUPS,
+		'maintainers' => [],
+		'activitySubject' => 'userGroup',
+		'labels' => null,
+		'allLabels' => null,
+		'canManageLabels' => false,
+		'checks' => null,
+		'lastEdit' => null,
+		'references' => null,
+		'referenced' => null,
+		'maintained' => [],
+		'activities' => null,
+		...$variables,
+	]);
 }
 
 /**
@@ -535,26 +566,7 @@ it('leaves user group pages alone for users without access', function (): void {
 });
 
 it('renders the panel of a user group, linking to its Hub page', function (): void {
-	$plugins = Mockery::mock(Craft::$app->getPlugins())->makePartial();
-	$plugins->shouldReceive('getPlugin')->with('hub')->andReturn($this->hub());
-	Craft::$app->set('plugins', $plugins);
-	Craft::$app->getView()->setTemplateMode(View::TEMPLATE_MODE_CP);
-
-	$html = Craft::$app->getView()->renderTemplate('hub/_sidebar/hub', [
-		'element' => new UserGroup(['id' => 3, 'name' => 'Editors']),
-		'list' => ColumnService::LIST_USER_GROUPS,
-		'maintainers' => [],
-		'activitySubject' => 'userGroup',
-		'labels' => [],
-		'allLabels' => [],
-		'canManageLabels' => false,
-		'checks' => null,
-		'lastEdit' => null,
-		'references' => null,
-		'referenced' => null,
-		'maintained' => [],
-		'activities' => null,
-	]);
+	$html = renderSidebar($this->hub(), ['labels' => [], 'allLabels' => []]);
 
 	expect($html)->toContain('data-hub-sidebar-labels="' . ColumnService::LIST_USER_GROUPS . '"')
 		->and($html)->toContain('data-hub-sidebar-id="3"')
@@ -562,29 +574,9 @@ it('renders the panel of a user group, linking to its Hub page', function (): vo
 });
 
 it('renders the pages of the site showing an element in its panel, opening each', function (): void {
-	$plugins = Mockery::mock(Craft::$app->getPlugins())->makePartial();
-	$plugins->shouldReceive('getPlugin')->with('hub')->andReturn($this->hub());
-	Craft::$app->set('plugins', $plugins);
-	Craft::$app->getView()->setTemplateMode(View::TEMPLATE_MODE_CP);
 	$usage = ['url' => 'https://example.com/news', 'path' => '/news', 'siteId' => 1, 'page' => null, 'own' => false, 'template' => '_partials/footer', 'dateSeen' => new DateTime()];
 
-	$html = Craft::$app->getView()->renderTemplate('hub/_sidebar/hub', [
-		'element' => new UserGroup(['id' => 3, 'name' => 'Editors']),
-		'list' => ColumnService::LIST_USER_GROUPS,
-		'maintainers' => [],
-		'activitySubject' => 'userGroup',
-		'labels' => null,
-		'allLabels' => null,
-		'canManageLabels' => false,
-		'checks' => null,
-		'lastEdit' => null,
-		'references' => null,
-		'referenced' => null,
-		'usages' => array_fill(0, 10, $usage),
-		'usageCount' => 30,
-		'maintained' => [],
-		'activities' => null,
-	]);
+	$html = renderSidebar($this->hub(), ['usages' => array_fill(0, 10, $usage), 'usageCount' => 30]);
 
 	expect($html)->toContain('data-hub-sidebar-section="usages"')
 		->and($html)->toContain('>30<')

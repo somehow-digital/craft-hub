@@ -61,7 +61,7 @@ beforeEach(function (): void {
 it('records the entries an HTML page of the site loaded, by its URL without the query string', function (): void {
 	serveTracked($this->hub()->usages);
 
-	$inserts = $this->db()->queriesMatching('INTO {{%hub_usages}}');
+	$inserts = usageInserts();
 
 	expect($inserts)->toHaveCount(1)
 		->and($inserts[0])->toContain("(5, 2, 5, 'news', ")
@@ -82,14 +82,14 @@ it('records the template loading the entries, like an included partial', functio
 
 	serveTracked($this->hub()->usages, render: fn() => Craft::$app->getView()->renderString('{{ populate.entries() }}', ['populate' => $populate]));
 
-	expect($this->db()->queriesMatching('INTO {{%hub_usages}}')[0])->toMatch("/\\(9, 2, 5, 'news', '[0-9a-f]{32}', '__string_template__[^']*'/");
+	expect(usageInserts()[0])->toMatch("/\\(9, 2, 5, 'news', '[0-9a-f]{32}', '__string_template__[^']*'/");
 });
 
 it('leaves out what is no page of the site', function (array $request, int $status, ?string $contentType): void {
 	/** @var array<string,mixed> $request */
 	serveTracked($this->hub()->usages, $request, $status, $contentType);
 
-	expect($this->db()->queriesMatching('INTO {{%hub_usages}}'))->toBe([]);
+	expect(usageInserts())->toBe([]);
 })->with([
 	'post' => [['get' => false], 200, null],
 	'action' => [['action' => true], 200, null],

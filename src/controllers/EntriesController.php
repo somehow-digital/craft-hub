@@ -146,7 +146,7 @@ final class EntriesController extends BaseController
 				'referenceCount' => $references->countReferences($entry),
 				'referencedCount' => $references->countReferenced($entry),
 				'siteCount' => $hub->queries->total($entries->getSiteVariantsQuery($entry)),
-				'usageCount' => $hub->usages->isEnabled() ? $hub->usages->countUsages($entry) : null,
+				'usageCount' => $this->usageCount($entry),
 			] : []),
 			...($tab === self::TAB_HISTORY ? [
 				'revisionCount' => $revisionCount,

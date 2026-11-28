@@ -208,7 +208,7 @@
 									{% if usage.page %}{{ elementChip(usage.page, {hyperlink: true}) }}{% else %}<code class="hub-sidebar__path-text">{{ usage.path }}</code>{% endif %}
 									<span class="hub-sidebar__note hub-sidebar__type" title="{{ usage.path }}">{{ usage.own ? 'Own page'|t('hub') : (usage.dateSeen ? usage.dateSeen|timestamp('short')) }}</span>
 									{% if usage.url %}
-										<a class="hub-sidebar__visit" href="{{ usage.url }}" target="_blank" rel="noopener" title="{{ 'Open page'|t('hub') }}" aria-label="{{ 'Open page'|t('hub') }}">{{ iconSvg('arrow-up-right-from-square') }}</a>
+										<a class="hub-sidebar__visit" href="{{ usage.url }}" target="_blank" rel="noopener" title="{{ 'Open page'|t('hub') }}">{{ iconSvg('arrow-up-right-from-square') }}<span class="visually-hidden">{{ 'Open page'|t('hub') }}</span></a>
 									{% endif %}
 								</div>
 								{% if usage.template %}

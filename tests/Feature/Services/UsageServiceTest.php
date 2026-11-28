@@ -10,14 +10,7 @@ use craft\web\View;
 use SomehowDigital\Craft\Hub\db\Tables;
 use SomehowDigital\Craft\Hub\Hub;
 use SomehowDigital\Craft\Hub\Tests\Support\ElementQueries;
-
-/**
- * @return list<string>
- */
-function usageInserts(): array
-{
-	return currentTest()->db()->queriesMatching('INTO {{%hub_usages}}');
-}
+use yii\db\Exception as DbException;
 
 beforeEach(function (): void {
 	$this->db()->tables = [Tables::USAGES];
@@ -28,12 +21,14 @@ it('records the entries and assets a page loaded, by the template first loading 
 	$usages = $this->hub()->usages;
 	$lookups = 0;
 
+	$footer = '_partials/footer';
+
 	$usages->load([new Entry(['id' => 5]), new Asset(['id' => 6]), new User(['id' => 7]), new Entry(['id' => 8, 'draftId' => 1]), new Entry(['id' => 9, 'revisionId' => 1]), ['id' => 10]], function () use (&$lookups): string {
 		$lookups++;
 
 		return '_partials/news';
 	});
-	$usages->load([new Entry(['id' => 5])], fn(): string => '_partials/footer');
+	$usages->load([new Entry(['id' => 5])], fn(): string => $footer);
 	$usages->load([new User(['id' => 7])], function () use (&$lookups): ?string {
 		$lookups++;
 
@@ -45,7 +40,7 @@ it('records the entries and assets a page loaded, by the template first loading 
 		->and(usageInserts())->toHaveCount(1)
 		->and(usageInserts()[0])->toContain("(5, 1, 5, 'news', '" . hash('xxh128', '1:news') . "', '_partials/news', ")
 		->and(usageInserts()[0])->toContain('(6, 1, 5, ')
-		->and(usageInserts()[0])->not->toContain('_partials/footer')
+		->and(usageInserts()[0])->not->toContain($footer)
 		->and($lookups)->toBe(1)
 		->and(usageInserts()[0])->not->toContain('(7, ')
 		->and(usageInserts()[0])->not->toContain('(8, ')
@@ -103,15 +98,16 @@ it('has the pages recorded again only once content changed, not users nor drafts
 });
 
 it('never fails the page when recording fails', function (): void {
-	$this->db()->respond('INTO {{%hub_usages}}', fn(): never => throw new RuntimeException('Deadlock'));
+	$this->db()->respond('INTO {{%hub_usages}}', fn(): never => throw new DbException('Deadlock'));
 	$this->hub()->usages->load([new Entry(['id' => 5])], fn(): ?string => null);
 
-	expect(fn() => $this->hub()->usages->record(1, 'failing', null))->not->toThrow(RuntimeException::class);
+	expect(fn() => $this->hub()->usages->record(1, 'failing', null))->not->toThrow(DbException::class);
 });
 
 it('lists the pages showing an element, telling its own page', function (): void {
+	$template = '_partials/news';
 	$this->db()->respond('FROM {{%hub_usages}}', [
-		['path' => 'news', 'siteId' => 1, 'pageId' => 5, 'template' => '_partials/news', 'dateSeen' => '2026-11-01 10:00:00'],
+		['path' => 'news', 'siteId' => 1, 'pageId' => 5, 'template' => $template, 'dateSeen' => '2026-11-01 10:00:00'],
 		['path' => '', 'siteId' => 1, 'pageId' => null, 'dateSeen' => '2026-10-01 10:00:00'],
 		['path' => 'team', 'siteId' => 1, 'pageId' => 7, 'pageType' => User::class, 'dateSeen' => '2026-09-01 10:00:00'],
 		['path' => 'jane', 'siteId' => 1, 'pageId' => 8, 'pageType' => User::class, 'dateSeen' => '2026-09-01 10:00:00'],
@@ -134,7 +130,7 @@ it('lists the pages showing an element, telling its own page', function (): void
 		->and($usages[1]['url'])->toBe(Craft::$app->getSites()->getSiteById(1)?->getBaseUrl())
 		->and($usages[0]['path'])->toBe('/news')
 		->and($usages[1]['path'])->toBe('/')
-		->and($usages[0]['template'])->toBe('_partials/news')
+		->and($usages[0]['template'])->toBe($template)
 		->and($usages[1]['template'])->toBeNull();
 });
 
@@ -157,6 +153,7 @@ it('renders the pages showing an element, opening each, and how many more there 
 	$plugins->shouldReceive('getPlugin')->with('hub')->andReturn($this->hub());
 	Craft::$app->set('plugins', $plugins);
 	Craft::$app->getView()->setTemplateMode(View::TEMPLATE_MODE_CP);
+	$footer = '_partials/footer';
 	// Pages can be of any element, like a user's profile.
 	$page = new User(['id' => 7, 'username' => 'news']);
 
@@ -165,13 +162,13 @@ it('renders the pages showing an element, opening each, and how many more there 
 		'total' => 3,
 		'usages' => [
 			['url' => 'https://example.com/about', 'path' => '/about', 'siteId' => 1, 'page' => null, 'own' => true, 'template' => null, 'dateSeen' => new DateTime()],
-			['url' => 'https://example.com/news', 'path' => '/news', 'siteId' => 1, 'page' => $page, 'own' => false, 'template' => '_partials/footer', 'dateSeen' => new DateTime()],
+			['url' => 'https://example.com/news', 'path' => '/news', 'siteId' => 1, 'page' => $page, 'own' => false, 'template' => $footer, 'dateSeen' => new DateTime()],
 		],
 	]);
 	$empty = Craft::$app->getView()->renderTemplate('hub/_panels/usages', ['loaded' => true, 'total' => 0, 'usages' => []]);
 
 	expect($html)->toContain('<code>/news</code>')
-		->and($html)->toContain('<code>_partials/footer</code>')
+		->and($html)->toContain("<code>{$footer}</code>")
 		->and($html)->toContain('href="https://example.com/news" target="_blank"')
 		->and($html)->toContain('Own page')
 		->and($html)->toContain('news')

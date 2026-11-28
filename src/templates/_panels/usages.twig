@@ -51,7 +51,7 @@
 								<td>{{ hub.date(usage.dateSeen) }}</td>
 								<td class="hub-visit-cell">
 									{% if usage.url %}
-										<a class="hub-visit" href="{{ usage.url }}" target="_blank" rel="noopener" title="{{ 'Open page'|t('hub') }}" aria-label="{{ 'Open page'|t('hub') }}">{{ iconSvg('arrow-up-right-from-square') }}</a>
+										<a class="hub-visit" href="{{ usage.url }}" target="_blank" rel="noopener" title="{{ 'Open page'|t('hub') }}">{{ iconSvg('arrow-up-right-from-square') }}<span class="visually-hidden">{{ 'Open page'|t('hub') }}</span></a>
 									{% endif %}
 								</td>
 							</tr>

@@ -134,7 +134,7 @@ final class FilesController extends BaseController
 				'referenceCount' => $references->countReferences($asset),
 				'referencedCount' => $references->countReferenced($asset),
 				'siteCount' => $files->countSiteVariants($asset),
-				'usageCount' => Hub::getInstance()->usages->isEnabled() ? Hub::getInstance()->usages->countUsages($asset) : null,
+				'usageCount' => $this->usageCount($asset),
 			] : []),
 			'hasTransforms' => $this->hasTransforms($asset, $transforms),
 			'hasHistory' => $hasHistory,
