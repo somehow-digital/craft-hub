@@ -304,6 +304,14 @@ function sqlFrom(string $table): string
 }
 
 /**
+ * The SQL leaving out the relations or reference tags of fields in the trash, by the column of their field.
+ */
+function sqlLiveField(string $column): string
+{
+	return "{$column} NOT IN (SELECT `id`\nFROM `fields`\nWHERE NOT (`dateDeleted` IS NULL))";
+}
+
+/**
  * The start of the SQL of the queries that delete from a table.
  */
 function sqlDeleteFrom(string $table): string

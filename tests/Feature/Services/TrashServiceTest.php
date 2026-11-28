@@ -173,6 +173,7 @@ it('finds the trashed elements related to trashed items, through the nested entr
 
 	expect(array_keys($related))->toBe([1])
 		->and(array_keys(arrayAt($related, 1)))->toBe([30])
+		->and($this->db()->queriesMatching('FROM {{%relations}}')[0])->toContain(sqlLiveField('`fieldId`'))
 		->and($this->hub()->trash->getRelatedTrashed([]))->toBe([]);
 });
 

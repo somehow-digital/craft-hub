@@ -167,7 +167,8 @@ final class ReviewService extends Component
 				'hubSources.dateDeleted' => null,
 				'hubSources.draftId' => null,
 				'hubSources.revisionId' => null,
-			]);
+			])
+			->andWhere(ReferenceService::liveFieldCondition('hubRelations.fieldId'));
 	}
 
 	/**
@@ -181,7 +182,8 @@ final class ReviewService extends Component
 			->from(['hubReferences' => Tables::REFERENCES])
 			->innerJoin(['hubTagSources' => Table::ELEMENTS], '[[hubTagSources.id]] = [[hubReferences.sourceId]]')
 			->where('[[hubReferences.targetId]] = [[elements.id]]')
-			->andWhere(['hubTagSources.dateDeleted' => null]);
+			->andWhere(['hubTagSources.dateDeleted' => null])
+			->andWhere(ReferenceService::liveFieldCondition('hubReferences.fieldId'));
 	}
 
 	/**
