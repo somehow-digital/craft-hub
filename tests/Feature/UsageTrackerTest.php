@@ -80,9 +80,22 @@ it('records the template loading the entries, like an included partial', functio
 		}
 	};
 
-	serveTracked($this->hub()->usages, render: fn() => Craft::$app->getView()->renderString('{{ populate.entries() }}', ['populate' => $populate]));
+	$view = Craft::$app->getView();
+	$path = $view->getTemplatesPath();
+	$templates = sys_get_temp_dir() . '/hub-usage-templates-' . getmypid();
+	mkdir($templates);
+	file_put_contents("{$templates}/card.twig", '{{ populate.entries() }}');
+	$view->setTemplatesPath($templates);
 
-	expect(usageInserts()[0])->toMatch("/\\(9, 2, 5, 'news', '[0-9a-f]{32}', '__string_template__[^']*'/");
+	try {
+		serveTracked($this->hub()->usages, render: fn() => $view->renderTemplate('card', ['populate' => $populate]));
+	} finally {
+		$view->setTemplatesPath($path);
+		unlink("{$templates}/card.twig");
+		rmdir($templates);
+	}
+
+	expect(usageInserts()[0])->toMatch("/\\(9, 2, 5, 'news', '[0-9a-f]{32}', 'card'/");
 });
 
 it('leaves out what is no page of the site', function (array $request, int $status, ?string $contentType): void {

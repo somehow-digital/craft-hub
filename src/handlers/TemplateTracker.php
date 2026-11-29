@@ -28,6 +28,9 @@ use Twig\NodeVisitor\NodeVisitorInterface;
  */
 final class TemplateTracker extends AbstractExtension implements NodeVisitorInterface
 {
+	/** start of the names Twig gives templates created from strings */
+	private const STRING_TEMPLATE = '__string_template__';
+
 	/** @var list<string> names of the templates running, the innermost last */
 	private array $running = [];
 
@@ -45,13 +48,15 @@ final class TemplateTracker extends AbstractExtension implements NodeVisitorInte
 	 * if `$extends`.
 	 *
 	 * @param array<mixed>|null $context
+	 * @return int depth it starts at, which it ends at, see leave()
 	 */
-	public function enter(string $name, bool $extends = false, ?array $context = null): void
+	public function enter(string $name, bool $extends = false, ?array $context = null): int
 	{
+		$depth = count($this->running);
 		$this->running[] = $name;
 
 		if ($context === null) {
-			return;
+			return $depth;
 		}
 
 		if (!$this->layout) {
@@ -63,11 +68,16 @@ final class TemplateTracker extends AbstractExtension implements NodeVisitorInte
 		}
 
 		$this->layout = $extends;
+
+		return $depth;
 	}
 
-	public function leave(): void
+	/**
+	 * A template, block or macro ends, however it ends, see TemplateNode.
+	 */
+	public function leave(int $depth): void
 	{
-		array_pop($this->running);
+		array_splice($this->running, $depth);
 	}
 
 	/**
@@ -127,15 +137,22 @@ final class TemplateTracker extends AbstractExtension implements NodeVisitorInte
 		// Craft renders the template of the site's root, `index`, by an empty name.
 		$name = Fill::text($node->getTemplateName()) ?? pathinfo($node->getSourceContext()?->getPath() ?? '', PATHINFO_FILENAME);
 
+		if ($node instanceof CacheNode) {
+			$node->setNode('body', new Nodes([new TemplateNode('miss'), $node->getNode('body')]));
+
+			return new Nodes([new TemplateNode('cache'), $node]);
+		}
+
+		// Templates rendered from strings, like the title formats of plugins, belong to the template rendering them.
+		if (str_starts_with($name, self::STRING_TEMPLATE)) {
+			return $node;
+		}
+
 		if ($node instanceof ModuleNode) {
 			$node->setNode('display_start', new Nodes([new TemplateNode('enter', [$name, $node->hasNode('parent')], true), $node->getNode('display_start')]));
 			$node->setNode('display_end', new Nodes([new TemplateNode('leave'), $node->getNode('display_end')]));
 		} elseif ($node instanceof BlockNode || $node instanceof MacroNode) {
 			$node->setNode('body', new BodyNode([new TemplateNode('enter', [$name]), $node->getNode('body'), new TemplateNode('leave')]));
-		} elseif ($node instanceof CacheNode) {
-			$node->setNode('body', new Nodes([new TemplateNode('miss'), $node->getNode('body')]));
-
-			return new Nodes([new TemplateNode('cache'), $node]);
 		}
 
 		return $node;

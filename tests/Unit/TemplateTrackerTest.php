@@ -5,6 +5,8 @@ declare(strict_types=1);
 use craft\elements\Entry;
 use SomehowDigital\Craft\Hub\handlers\TemplateTracker;
 use Twig\Environment;
+use Twig\Error\Error;
+use Twig\Extension\StringLoaderExtension;
 use Twig\Loader\ArrayLoader;
 
 /**
@@ -20,6 +22,8 @@ function trackTemplates(array $templates): array
 		/** @var list<?string> */
 		public array $seen = [];
 
+		public ?Environment $twig = null;
+
 		public function __construct(
 			private readonly TemplateTracker $tracker,
 		) {}
@@ -30,10 +34,32 @@ function trackTemplates(array $templates): array
 
 			return '';
 		}
+
+		/**
+		 * Renders a template like plugins do, carrying on if it fails.
+		 */
+		public function attempt(string $name): string
+		{
+			try {
+				$this->twig?->render($name, ['probe' => $this]);
+			} catch (Error) {
+				// The page goes on without it.
+			}
+
+			return '';
+		}
+
+		public function fail(): never
+		{
+			throw new RuntimeException('Failing');
+		}
 	};
 
 	$twig = new Environment(new ArrayLoader($templates));
 	$twig->addExtension($tracker);
+	$twig->addExtension(new StringLoaderExtension());
+
+	$probe->twig = $twig;
 	$twig->render('page', ['entry' => new Entry(['id' => 5]), 'probe' => $probe]);
 
 	return [$tracker, $probe->seen];
@@ -63,4 +89,24 @@ it('tells the templates an element was passed to, other than the layouts they ex
 
 	expect($tracker->passedTo(5))->toBe(['page', 'entry', 'card'])
 		->and($tracker->passedTo(6))->toBe([]);
+});
+
+it('carries on telling the template running once one that failed was caught', function (): void {
+	[$tracker, $seen] = trackTemplates([
+		'page' => "{{ probe.attempt('failing') }}{{ probe.now() }}{% block main %}{{ probe.attempt('failing') }}{{ probe.now() }}{% endblock %}",
+		'failing' => "{% include 'partial' %}",
+		'partial' => '{{ probe.now() }}{{ probe.fail() }}',
+	]);
+
+	expect($seen)->toBe(['partial', 'page', 'partial', 'page'])
+		->and($tracker->current())->toBeNull();
+});
+
+it('counts templates rendered from strings as the template rendering them', function (): void {
+	[$tracker, $seen] = trackTemplates([
+		'page' => "{{ include(template_from_string('{{ probe.now() }}')) }}",
+	]);
+
+	expect($seen)->toBe(['page'])
+		->and($tracker->passedTo(5))->toBe(['page']);
 });
