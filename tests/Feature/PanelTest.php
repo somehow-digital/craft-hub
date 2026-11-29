@@ -75,3 +75,14 @@ it('renders the body of panels which cannot be collapsed', function (): void {
 	expect(renderPanel(', collapsible: false'))->toContain('<p>Body</p>')
 		->and(renderPanel(', collapsible: false'))->not->toContain('data-hub-lazy');
 });
+
+it('keeps the info button of a panel opening its description once the panel is loaded', function (): void {
+	$this->request(path: 'hub/data/entries/2');
+	$page = renderPanel(", description: 'Where it is'");
+	$this->request(['panel' => 'sites'], path: 'hub/data/entries/2');
+	$loaded = renderPanel(", description: 'Where it is', loaded: true");
+
+	expect($page)->toContain('popovertarget="hub-panel-description-sites"')
+		->and($page)->toContain('id="hub-panel-description-sites" popover')
+		->and($loaded)->toContain('popovertarget="hub-panel-description-sites"');
+});

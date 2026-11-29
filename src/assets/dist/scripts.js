@@ -54,8 +54,14 @@
 	};
 
 	// Keeps an open popover at its button, following it as the page scrolls or resizes.
-	const followAnchor = (popover, toggle, opened, align, side) => {
-		const position = () => place(popover, toggle, align, side);
+	const followAnchor = (popover, button, opened, align, side) => {
+		// Panels loaded lazily replace their header, and so the button, which is then found again by the popover it opens.
+		const toggle = () => {
+			button = button.isConnected ? button : (document.querySelector(`[popovertarget="${CSS.escape(popover.id)}"]`) ?? button);
+
+			return button;
+		};
+		const position = () => place(popover, toggle(), align, side);
 
 		// Scrolling fires faster than frames are drawn, and placing it reads the layout.
 		let frame = null;
@@ -74,7 +80,7 @@
 		});
 
 		popover.addEventListener('toggle', (event) => {
-			toggle.setAttribute('aria-expanded', String(event.newState === 'open'));
+			toggle().setAttribute('aria-expanded', String(event.newState === 'open'));
 
 			if (event.newState === 'open') {
 				position();
@@ -90,7 +96,7 @@
 			frame = null;
 		});
 
-		toggle.setAttribute('aria-expanded', 'false');
+		button.setAttribute('aria-expanded', 'false');
 	};
 
 	// Moving an element out of the page closes the popovers within it, so an open one is opened again, keeping the focus where it was.
