@@ -77,6 +77,7 @@ it('reads the filters of the files list', function (): void {
 		'orientation' => 'portrait',
 		'uploader' => '4,me',
 		'usage' => 'used',
+		'pages' => 'shown',
 		'sizeMin' => '0.5',
 		'sizeMax' => 'large',
 		'widthMin' => '100',
@@ -93,6 +94,7 @@ it('reads the filters of the files list', function (): void {
 		->and($filter->orientations)->toBe(['portrait'])
 		->and($filter->uploaders)->toBe(['me', 4])
 		->and($filter->usage)->toBe('used')
+		->and($filter->pages)->toBe('shown')
 		->and($filter->sizeMin)->toBe(0.5)
 		->and($filter->sizeMax)->toBeNull()
 		->and($filter->widthMin)->toBe(100)

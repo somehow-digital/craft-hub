@@ -47,6 +47,7 @@
 				unused: {label: 'Without references'|t('hub'), color: 'orange'},
 			}, list.filter.usage, {multiple: false, label: 'Usage'|t('hub')})
 				~ hub.range('references', 'Number of references'|t('hub'), list.filter.referencesMin, list.filter.referencesMax)) }}
+			{{ hub.pagesFilter(list) }}
 			{{ hub.dropdown('Uploaded'|t('hub'), 'calendar', hub.range('uploaded', 'Upload date'|t('hub'), list.filter.uploadedFrom, list.filter.uploadedTo, {type: 'date'})
 				~ (list.listFixed != 'uploader' ? hub.choices('uploader', list.uploaderOptions, list.filter.uploaders, {label: 'Uploader'|t('hub'), lazy: list.optionsUrls.uploader}) : '')) }}
 			{{ hub.labelFilter(list.labelOptions, list.filter.labels) }}
@@ -92,6 +93,8 @@
 													{{ hub.size(asset.size) }}
 												{%- elseif column.key == 'references' -%}
 													{{ hub.num(references) }}
+												{%- elseif column.key == 'pages' -%}
+													{{ hub.num(list.pageCounts[asset.id] ?? 0) }}
 												{%- elseif column.key == 'uploaded' -%}
 													{{ hub.date(asset.dateCreated) }}
 												{%- elseif column.key == 'uploader' -%}

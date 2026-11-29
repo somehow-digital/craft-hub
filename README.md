@@ -38,14 +38,14 @@ of them (see [Checks](#checks)).
 * **Data**: entries, assets and users.
   * **Entries**: the entries of all sections, with section, entry type, status, creator (authors), references, post date and last edit.
     They can be searched by title or slug, filtered by origin (section or nested entry field), entry type, status, author, who last edited them,
-    whether they are referenced, whether they are stale, whether they have drafts and whether they have drafts or
+    whether they are referenced, whether and on how many pages of the site they're shown, whether they are stale, whether they have drafts and whether they have drafts or
     unsaved changes of the user viewing them, sorted and are paginated. Titles link to the entry's edit page, and the last column to its
     section's preview targets, through a menu when there are several, as does the detail page's *View entry* button.
     The detail page shows the entry on each site, when and by whom it was last edited, the elements referencing it and those it references, and
     a *History* tab listing its saved drafts and, for entries with versioning, its revisions (with the current one marked, their creators and notes).
     *Diagnostics*: unreferenced, stale and disabled entries and drafts.
   * **Assets**: the assets of all volumes, with volume, file kind, dimensions, size, references, upload date and uploader. They can
-    be searched by filename or title, filtered by volume, file kind, usage and missing alternative text, sorted and are
+    be searched by filename or title, filtered by volume, file kind, usage, whether and on how many pages of the site they're shown and missing alternative text, sorted and are
     paginated. The detail page shows the file's metadata (path, URL, MIME type, dimensions, focal point, uploader and
     dates), a preview for images, its title and alternative text per site, the elements referencing it, those it
     references and the image transforms generated for it. *Diagnostics*: assets with no references, images without alternative text, large

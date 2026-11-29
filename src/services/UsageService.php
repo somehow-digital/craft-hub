@@ -47,6 +47,11 @@ final class UsageService extends Component
 	/** a page is recorded at most once in this many seconds, unless content is saved in between, see forget() */
 	private const INTERVAL = 3600;
 
+	/** values of the `pages` filter of the entries and files lists, see shownCondition() */
+	public const PAGES_SHOWN = 'shown';
+
+	public const PAGES_UNSHOWN = 'unshown';
+
 	/** tag of the pages recorded lately, so they're recorded again once content changes */
 	private const CACHE_TAG = 'hub-usage';
 
@@ -138,7 +143,8 @@ final class UsageService extends Component
 				$this->db->createCommand()->batchInsert(
 					Tables::USAGES,
 					['elementId', 'siteId', 'pageId', 'path', 'pathHash', 'template', 'dateSeen'],
-					array_map(fn(int $id, ?string $template): array => [$id, $siteId, $pageId, $path, $hash, $template, $now], array_keys($loaded), $loaded),
+					// Names fit their column, like long chains of templates or those of strings rendered.
+					array_map(fn(int $id, ?string $template): array => [$id, $siteId, $pageId, $path, $hash, $template !== null ? mb_substr($template, 0, 255) : null, $now], array_keys($loaded), $loaded),
 				)->execute();
 			});
 		} catch (Throwable $throwable) {
@@ -180,6 +186,46 @@ final class UsageService extends Component
 				'dateSeen' => Row::date($row, 'dateSeen'),
 			];
 		}, $rows));
+	}
+
+	/**
+	 * SQL of the number of pages of the site showing the queried element, for conditions and sorting.
+	 */
+	public static function countSql(): string
+	{
+		return '(SELECT COUNT(*) FROM ' . Tables::USAGES . ' [[hubUsages]] WHERE [[hubUsages.elementId]] = [[elements.id]])';
+	}
+
+	/**
+	 * Numbers of pages of the site showing the elements, by their IDs, leaving out those no page shows.
+	 *
+	 * @param int[] $elementIds
+	 * @return array<int,int>
+	 */
+	public function getUsageCounts(array $elementIds): array
+	{
+		if ($elementIds === []) {
+			return [];
+		}
+
+		$rows = (new Query())
+			->select(['elementId', 'pages' => 'COUNT(*)'])
+			->from(Tables::USAGES)
+			->where(['elementId' => $elementIds])
+			->groupBy(['elementId'])
+			->all($this->db);
+
+		return array_combine(array_map(fn(array $row): int => Row::int($row, 'elementId'), $rows), array_map(fn(array $row): int => Row::int($row, 'pages'), $rows));
+	}
+
+	/**
+	 * Condition matching the queried elements shown on pages of the site, or those not shown on any.
+	 *
+	 * @return list<mixed>
+	 */
+	public static function shownCondition(bool $shown): array
+	{
+		return [$shown ? 'exists' : 'not exists', (new Query())->from(['hubUsages' => Tables::USAGES])->where('[[hubUsages.elementId]] = [[elements.id]]')];
 	}
 
 	/**

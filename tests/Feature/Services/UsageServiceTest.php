@@ -58,6 +58,16 @@ it('records the templates the element of the page was passed to, in place of the
 		->and(usageInserts()[0])->toContain("'entries/page', ");
 });
 
+it('records template names fitting their column', function (): void {
+	$usages = $this->hub()->usages;
+
+	$usages->load([new Entry(['id' => 5])], fn(): string => str_repeat('a', 300));
+	$usages->record(1, 'news', null);
+
+	expect(usageInserts()[0])->toContain("'" . str_repeat('a', 255) . "'")
+		->and(usageInserts()[0])->not->toContain(str_repeat('a', 256));
+});
+
 it('records a page at most once an hour, and pages that loaded nothing never', function (): void {
 	$usages = $this->hub()->usages;
 
@@ -132,6 +142,14 @@ it('lists the pages showing an element, telling its own page', function (): void
 		->and($usages[1]['path'])->toBe('/')
 		->and($usages[0]['template'])->toBe($template)
 		->and($usages[1]['template'])->toBeNull();
+});
+
+it('counts the pages showing each element at once', function (): void {
+	$this->db()->respond('FROM {{%hub_usages}}', [['elementId' => 5, 'pages' => 3], ['elementId' => 6, 'pages' => 1]]);
+
+	expect($this->hub()->usages->getUsageCounts([5, 6, 7]))->toBe([5 => 3, 6 => 1])
+		->and($this->hub()->usages->getUsageCounts([]))->toBe([])
+		->and($this->db()->queriesMatching('FROM {{%hub_usages}}'))->toHaveCount(1);
 });
 
 it('counts the pages showing an element', function (): void {

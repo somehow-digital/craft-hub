@@ -77,6 +77,6 @@ final readonly class UsageTracker
 
 		// By its path in the site, rather than the host requested, which anyone may make up. Query strings are left out,
 		// so searches and filters of a page count as the page.
-		$this->usages->record((int) $this->sites->getCurrentSite()->id, $request->getPathInfo(), $pageId, $pageTemplates !== '' ? mb_substr($pageTemplates, 0, 255) : null, $this->tracker()->isCached());
+		$this->usages->record((int) $this->sites->getCurrentSite()->id, $request->getPathInfo(), $pageId, $pageTemplates !== '' ? $pageTemplates : null, $this->tracker()->isCached());
 	}
 }

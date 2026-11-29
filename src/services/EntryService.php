@@ -43,6 +43,7 @@ final class EntryService extends Component
 	public const SORT_ORIGIN = 'origin';
 	public const SORT_TYPE = 'type';
 	public const SORT_REFERENCES = 'references';
+	public const SORT_PAGES = 'pages';
 	public const SORT_POSTED = 'posted';
 	public const SORT_UPDATED = 'updated';
 
@@ -133,6 +134,14 @@ final class EntryService extends Component
 
 		if ($filter->usage === self::USAGE_REFERENCED || $filter->usage === self::USAGE_UNREFERENCED) {
 			$query->andWhere($filter->usage === self::USAGE_REFERENCED ? $review->referencedCondition(false) : $review->unreferencedCondition(false));
+		}
+
+		if ($filter->pages !== null) {
+			$query->andWhere(UsageService::shownCondition($filter->pages === UsageService::PAGES_SHOWN));
+		}
+
+		if (($pages = Range::condition(new Expression(UsageService::countSql()), $filter->pagesMin, $filter->pagesMax)) !== null) {
+			$query->andWhere($pages);
 		}
 
 		if (($references = Range::condition(new Expression($review->referenceCountSql(false)), $filter->referencesMin, $filter->referencesMax)) !== null) {
@@ -276,6 +285,7 @@ final class EntryService extends Component
 			self::SORT_ORIGIN => SORT_ASC,
 			self::SORT_TYPE => SORT_ASC,
 			self::SORT_REFERENCES => SORT_DESC,
+			self::SORT_PAGES => SORT_DESC,
 			self::SORT_POSTED => SORT_DESC,
 			self::SORT_UPDATED => SORT_DESC,
 		];
@@ -535,7 +545,7 @@ final class EntryService extends Component
 	}
 
 	/**
-	 * Sorting by section, entry type and references uses subqueries, as the entry query joins none of them.
+	 * Sorting by section, entry type, references and pages uses subqueries, as the entry query joins none of them.
 	 *
 	 * @return array<string,int>
 	 */
@@ -548,6 +558,7 @@ final class EntryService extends Component
 			self::SORT_ORIGIN => ['COALESCE((SELECT [[hubSections.name]] FROM ' . Table::SECTIONS . ' [[hubSections]] WHERE [[hubSections.id]] = [[entries.sectionId]]), (SELECT [[hubFields.name]] FROM ' . Table::FIELDS . ' [[hubFields]] WHERE [[hubFields.id]] = [[entries.fieldId]]))'],
 			self::SORT_TYPE => ['(SELECT [[hubEntryTypes.name]] FROM ' . Table::ENTRYTYPES . ' [[hubEntryTypes]] WHERE [[hubEntryTypes.id]] = [[entries.typeId]])'],
 			self::SORT_REFERENCES => [$review->referenceCountSql(false)],
+			self::SORT_PAGES => [UsageService::countSql()],
 			self::SORT_POSTED => ['entries.postDate'],
 			default => [LastEditedEntryQuery::LAST_EDITED],
 		};

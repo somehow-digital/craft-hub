@@ -11,7 +11,7 @@ _Data → Assets_ lists the assets of all volumes.
 
 **Search** by filename or title.
 
-**Filter** by volume, file kind, usage, and missing alternative text.
+**Filter** by volume, file kind, usage, whether and on how many pages of the site they're shown, and missing alternative text.
 
 ## Detail page
 

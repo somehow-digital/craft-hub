@@ -42,6 +42,8 @@ References tell what _can_ show an element. To tell where it _is_ shown, Hub rec
 
 The **Usage** tab of entries and assets, and their edit sidebar, list these pages under _Pages_, with the element each page is of, the template that loaded it (e.g. an included partial), the site, on multi-site installs, and when it was last seen. An entry's own URL is marked as its own page, with the templates the entry was passed to instead (e.g. `index → entries/page`), leaving out the layouts they extend.
 
+The entries and assets lists show the number of pages in a _Pages_ column, sortable, and filter by whether and on how many pages they're shown, with the predefined filters _Entries not on any page_ and _Assets not on any page_.
+
 :::note
 Previews, action requests (like GraphQL), error pages and other content types (like `sitemap.xml`) aren't recorded. Loaded isn't necessarily printed, pages served from a static cache are only seen as the cache is generated, parts served from `{% cache %}` tags keep the elements seen before, and files requested directly by their URL never reach Craft, so hotlinks aren't seen.
 :::

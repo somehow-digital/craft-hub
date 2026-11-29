@@ -16,6 +16,7 @@ _Data → Entries_ lists the entries of all sections.
 - origin (section or nested entry field), entry type and status
 - author and who last edited them
 - whether they're referenced, stale, or have drafts
+- whether pages of the site show them, and how many (see [usage on the site](/features/references-and-edits/#usage-on-the-site))
 - whether they have drafts or unsaved changes of the user viewing the list
 
 ## Detail page
