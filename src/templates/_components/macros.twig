@@ -206,6 +206,17 @@
 {%- endmacro %}
 
 {# Filters a list by the labels of its items, or unlabeled ones; only offered while there are labels. #}
+{# Filter of the entries and files lists by whether and on how many pages of the site they're shown, while recorded. #}
+{% macro pagesFilter(list) %}
+	{%- if list.showsPages -%}
+		{{ _self.dropdown('Pages'|t('hub'), 'browser', _self.choices('pages', {
+			shown: {label: 'Shown on pages'|t('hub'), color: 'green'},
+			unshown: {label: 'Not shown on any page'|t('hub'), color: 'orange'},
+		}, list.filter.pages, {multiple: false, label: 'Pages'|t('hub')})
+			~ _self.range('pages', 'Number of pages'|t('hub'), list.filter.pagesMin, list.filter.pagesMax)) }}
+	{%- endif -%}
+{%- endmacro %}
+
 {% macro labelFilter(options, selected) %}
 	{%- if options|length -%}
 		{{ _self.dropdown('Labels'|t('hub'), 'tags', _self.choices('label', options, selected)) }}

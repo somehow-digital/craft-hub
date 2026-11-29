@@ -34,6 +34,7 @@ final class Install extends Migration
 
 	public function safeDown(): bool
 	{
+		$this->dropTableIfExists(Tables::USAGES);
 		$this->dropTableIfExists(Tables::SNOOZES);
 		$this->dropTableIfExists(Tables::KEPT_FILES);
 		$this->dropTableIfExists(Tables::SNAPSHOT_REFERENCES);
@@ -233,6 +234,26 @@ final class Install extends Migration
 		$this->createIndex(null, Tables::EDITS, ['userId']);
 		$this->addForeignKey(null, Tables::EDITS, ['elementId'], Table::ELEMENTS, ['id'], 'CASCADE');
 		$this->addForeignKey(null, Tables::EDITS, ['userId'], Table::USERS, ['id'], 'SET NULL');
+
+		// The entries and assets each page of the site loaded when it was last seen, see UsageService.
+		$this->createTable(Tables::USAGES, [
+			'id' => $this->primaryKey(),
+			'elementId' => $this->integer()->notNull(),
+			'siteId' => $this->integer()->notNull(),
+			'pageId' => $this->integer(),
+			'path' => $this->text()->notNull(),
+			'pathHash' => $this->char(32)->notNull(),
+			'template' => $this->string(),
+			'dateSeen' => $this->dateTime()->notNull(),
+		]);
+
+		$this->createIndex(null, Tables::USAGES, ['pathHash', 'elementId'], true);
+		$this->createIndex(null, Tables::USAGES, ['elementId', 'dateSeen']);
+		$this->createIndex(null, Tables::USAGES, ['dateSeen']);
+		$this->createIndex(null, Tables::USAGES, ['pageId']);
+		$this->addForeignKey(null, Tables::USAGES, ['elementId'], Table::ELEMENTS, ['id'], 'CASCADE');
+		$this->addForeignKey(null, Tables::USAGES, ['siteId'], Table::SITES, ['id'], 'CASCADE');
+		$this->addForeignKey(null, Tables::USAGES, ['pageId'], Table::ELEMENTS, ['id'], 'SET NULL');
 	}
 
 	/**

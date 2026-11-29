@@ -296,6 +296,16 @@ function mocked(object $service): MockInterface
 }
 
 /**
+ * The SQL of the pages of the site recorded, see UsageService::record().
+ *
+ * @return list<string>
+ */
+function usageInserts(): array
+{
+	return currentTest()->db()->queriesMatching('INTO {{%hub_usages}}');
+}
+
+/**
  * The start of the SQL of the queries that select from a table, to answer or find them by.
  */
 function sqlFrom(string $table): string

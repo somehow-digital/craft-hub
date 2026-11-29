@@ -44,6 +44,7 @@ final class ListFilterService extends Component
 		private readonly EntryService $entries,
 		private readonly VolumeService $volumes,
 		private readonly UserService $users,
+		private readonly UsageService $usages,
 		private readonly Entries $craftEntries,
 		private readonly Volumes $craftVolumes,
 		array $config = [],
@@ -92,6 +93,7 @@ final class ListFilterService extends Component
 		$filter->authors = $params->users('author');
 		$filter->editors = $params->users('editor');
 		$filter->usage = $params->choice('usage', [EntryService::USAGE_REFERENCED, EntryService::USAGE_UNREFERENCED]);
+		[$filter->pages, $filter->pagesMin, $filter->pagesMax] = $this->pagesParams($params);
 		$filter->referencesMin = $params->int('referencesMin');
 		$filter->referencesMax = $params->int('referencesMax');
 		$filter->postedFrom = $params->date('postedFrom');
@@ -106,6 +108,21 @@ final class ListFilterService extends Component
 		return $filter;
 	}
 
+	/**
+	 * Whether and on how many pages of the site entries or files are shown, ignored while pages aren't recorded, as the
+	 * lists then hide their filter, which couldn't be cleared.
+	 *
+	 * @return array{0:?string,1:?int,2:?int}
+	 */
+	private function pagesParams(FilterParams $params): array
+	{
+		if (!$this->usages->isEnabled()) {
+			return [null, null, null];
+		}
+
+		return [$params->choice('pages', [UsageService::PAGES_SHOWN, UsageService::PAGES_UNSHOWN]), $params->int('pagesMin'), $params->int('pagesMax')];
+	}
+
 	private function fileFilter(FilterParams $params): FileFilter
 	{
 		$kinds = array_map(strval(...), array_keys($this->volumes->getAllKinds()));
@@ -117,6 +134,7 @@ final class ListFilterService extends Component
 		$filter->orientations = $params->list('orientation', FileFilter::getOrientations());
 		$filter->uploaders = $params->users('uploader');
 		$filter->usage = $params->choice('usage', [FileService::USAGE_USED, FileService::USAGE_UNUSED]);
+		[$filter->pages, $filter->pagesMin, $filter->pagesMax] = $this->pagesParams($params);
 		$filter->referencesMin = $params->int('referencesMin');
 		$filter->referencesMax = $params->int('referencesMax');
 		$filter->sizeMin = $params->number('sizeMin');

@@ -372,6 +372,16 @@ abstract class BaseController extends Controller
 	}
 
 	/**
+	 * Number of pages of the site showing an entry or asset, for the usage tab of its page, null while they aren't recorded.
+	 */
+	protected function usageCount(ElementInterface $element): ?int
+	{
+		$usages = Hub::getInstance()->usages;
+
+		return $usages->isEnabled() ? $usages->countUsages($element) : null;
+	}
+
+	/**
 	 * Statistics tab of an index page: the summary cards of its items, or the one requested (see renderCard()).
 	 *
 	 * @param array<int,array<string,mixed>> $cards

@@ -217,6 +217,7 @@ trait ListVariablesTrait
 				default => [],
 			},
 			...($author instanceof User ? ['creator'] : []),
+			...($hub->usages->isEnabled() ? [] : ['pages']),
 		]);
 		$shown = $hub->columns->getShownKeys($columns);
 
@@ -252,6 +253,8 @@ trait ListVariablesTrait
 			'entries' => $results,
 			'pageInfo' => $pageInfo,
 			'referenceCounts' => $referenceCounts,
+			'showsPages' => $hub->usages->isEnabled(),
+			'pageCounts' => in_array('pages', $shown, true) ? $hub->usages->getUsageCounts(Ids::of($results)) : [],
 			'lastEdited' => in_array('updated', $shown, true) ? $hub->edits->getLastEdited($results) : [],
 			'sections' => array_filter($hub->structure->getSections(), fn(SectionInfo $info): bool => isset($sectionIds[(int) $info->section->id])),
 			'nestedFields' => array_filter($nestedFields, fn(FieldInfo $info): bool => isset($fieldIds[(int) $info->field->id])),
@@ -295,6 +298,7 @@ trait ListVariablesTrait
 		$columns = $hub->columns->getColumns(ColumnService::LIST_FILES, [
 			...($volume instanceof Volume ? ['volume'] : []),
 			...($uploader instanceof User ? ['uploader'] : []),
+			...($hub->usages->isEnabled() ? [] : ['pages']),
 		]);
 
 		$sort = $this->listSort($files->getSortColumns(), FileService::SORT_UPLOADED);
@@ -317,6 +321,8 @@ trait ListVariablesTrait
 			'assets' => $assets,
 			'pageInfo' => $pageInfo,
 			'referenceCounts' => $referenceCounts,
+			'showsPages' => $hub->usages->isEnabled(),
+			'pageCounts' => in_array('pages', $hub->columns->getShownKeys($columns), true) ? $hub->usages->getUsageCounts(Ids::of($assets)) : [],
 			'canDownload' => $hub->access->canAct(Page::Assets, Permission::DownloadAssets->value),
 			'fileKinds' => $fileKinds,
 			'volumes' => $hub->volumes->getVolumeModels(),

@@ -46,7 +46,7 @@ it('shows all columns in their default order', function (): void {
 		'data' => true,
 		'status' => true,
 		'settings' => true,
-	])->and($this->hub()->columns->getColumns(ColumnService::LIST_ENTRIES)[8])->toMatchArray([
+	])->and($this->hub()->columns->getColumns(ColumnService::LIST_ENTRIES)[9])->toMatchArray([
 		'key' => 'url',
 		'class' => 'hub-visit-cell',
 		'labelHidden' => true,
@@ -91,7 +91,7 @@ it('ignores malformed preferences', function (mixed $value): void {
 
 it('leaves out the columns a page omits', function (): void {
 	expect(array_keys(columnsOf($this->hub()->columns, ColumnService::LIST_ENTRIES, ['origin', 'owner', 'type'])))
-		->toBe(['status', 'creator', 'references', 'posted', 'updated', 'url', 'edit']);
+		->toBe(['status', 'creator', 'references', 'pages', 'posted', 'updated', 'url', 'edit']);
 });
 
 it('keeps the place of omitted columns when saving the others', function (): void {
@@ -106,6 +106,8 @@ it('keeps the place of omitted columns when saving the others', function (): voi
 		'size' => true,
 		'kind' => true,
 		'dimensions' => true,
+		// Added since they chose theirs.
+		'pages' => true,
 		'references' => true,
 		'uploaded' => true,
 		'url' => true,

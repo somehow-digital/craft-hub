@@ -1,0 +1,35 @@
+{#
+	The usage tab of the settings page, switching the recording of the pages of the site showing entries and assets, and
+	setting how long it keeps them, for admins.
+
+	Variables: settings (see Settings), overrides (names of the settings overridden by `config/hub.php`), readOnly
+#}
+{% extends 'hub/_layouts/settings' %}
+
+{% set fullPageForm = not readOnly %}
+{% set selectedTab = 'usage' %}
+
+{% block content %}
+	{% embed 'hub/_components/settings-form' with {path: 'hub/manage/settings/usage', readOnly: readOnly, overrides: overrides, settings: settings} only %}
+		{% block fields %}
+			{{ include('hub/_components/setting', {name: 'enableUsage', field: {
+				first: true,
+				label: 'Usage on the Site'|t('hub'),
+				instructions: 'Whether the entries and assets the pages of the site load are recorded, so their usage tabs show the pages they’re shown on.'|t('hub'),
+			},
+			overrides: overrides,
+			readOnly: readOnly,
+			settings: settings}, false) }}
+
+			{{ include('hub/_components/setting', {name: 'usageRetentionDays', field: {
+				label: 'Usage Retention'|t('hub'),
+				instructions: 'Pages not visited for this many days are forgotten along with Craft’s garbage. Set it to 0 to keep them forever.'|t('hub'),
+				min: 0,
+				unit: 'days'|t('hub'),
+			},
+			overrides: overrides,
+			readOnly: readOnly,
+			settings: settings}, false) }}
+		{% endblock %}
+	{% endembed %}
+{% endblock %}

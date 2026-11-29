@@ -2,9 +2,9 @@
 	The settings page, below the "Hub" navigation item: a tab managing the saved filters of the lists, along with their
 	thresholds, one managing the labels and one managing the checks of the diagnostics tabs, for users who may manage
 	them, which admins switch the labels and diagnostics on too, and tabs editing the settings of the maintainers, of the
-	statistics, of the activity log and of the trash, for admins, each on its own URL.
+	statistics, of the activity log, of the usage on the site and of the trash, for admins, each on its own URL.
 
-	Variables: selectedTab (`filters`, `labels`, `diagnostics`, `maintainers`, `statistics`, `activity` or `trash`)
+	Variables: selectedTab (`filters`, `labels`, `diagnostics`, `maintainers`, `statistics`, `activity`, `usage` or `trash`)
 #}
 {% extends '_layouts/cp' %}
 
@@ -29,6 +29,7 @@
 		maintainers: {label: 'Maintainers'|t('hub'), url: url(path ~ '/maintainers')},
 		statistics: {label: 'Statistics'|t('hub'), url: url(path ~ '/statistics')},
 		activity: {label: 'Activity'|t('hub'), url: url(path ~ '/activity')},
+		usage: {label: 'Usage'|t('hub'), url: url(path ~ '/usage')},
 		trash: {label: 'Trash'|t('hub'), url: url(path ~ '/trash')},
 	}) %}
 {% endif %}

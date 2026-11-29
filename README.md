@@ -38,14 +38,14 @@ of them (see [Checks](#checks)).
 * **Data**: entries, assets and users.
   * **Entries**: the entries of all sections, with section, entry type, status, creator (authors), references, post date and last edit.
     They can be searched by title or slug, filtered by origin (section or nested entry field), entry type, status, author, who last edited them,
-    whether they are referenced, whether they are stale, whether they have drafts and whether they have drafts or
+    whether they are referenced, whether and on how many pages of the site they're shown, whether they are stale, whether they have drafts and whether they have drafts or
     unsaved changes of the user viewing them, sorted and are paginated. Titles link to the entry's edit page, and the last column to its
     section's preview targets, through a menu when there are several, as does the detail page's *View entry* button.
     The detail page shows the entry on each site, when and by whom it was last edited, the elements referencing it and those it references, and
     a *History* tab listing its saved drafts and, for entries with versioning, its revisions (with the current one marked, their creators and notes).
     *Diagnostics*: unreferenced, stale and disabled entries and drafts.
   * **Assets**: the assets of all volumes, with volume, file kind, dimensions, size, references, upload date and uploader. They can
-    be searched by filename or title, filtered by volume, file kind, usage and missing alternative text, sorted and are
+    be searched by filename or title, filtered by volume, file kind, usage, whether and on how many pages of the site they're shown and missing alternative text, sorted and are
     paginated. The detail page shows the file's metadata (path, URL, MIME type, dimensions, focal point, uploader and
     dates), a preview for images, its title and alternative text per site, the elements referencing it, those it
     references and the image transforms generated for it. *Diagnostics*: assets with no references, images without alternative text, large
@@ -83,7 +83,9 @@ of them (see [Checks](#checks)).
   *Hub → Settings → Diagnostics*, which removes the *Diagnostics* tabs of the index and detail pages.
 * **Labels and activity of an item**: every detail page shows the item's labels, which users who may label it check and
   uncheck right there, saved at once (see [Labels](#labels)), and, for users with the *View the activity log* permission, a
-  panel with its latest activity, linking to all of it in the log.
+  panel with its latest activity, linking to all of it in the log; on entries and assets it's on their *History* tab.
+* **Usage of entries and assets**: their first tab, *Usage*, gathers how they're used: their sites, the elements
+  referencing them and those they reference, and the pages of the site that showed them (see *References and edits*).
 * **Edit sidebar**: the edit pages of entries, assets, users and user groups, and their slideouts, show what Hub knows of
   the item in a *Hub* panel in their sidebar, for users who may view its Hub page, linking to it. Its sections start
   collapsed, their headings summing them up (the number of labels, failed checks colored by the most urgent one, the
@@ -98,6 +100,7 @@ of them (see [Checks](#checks)).
     reference tag in another field (e.g. a link in rich text), along with the field type, and the users whose photo an
     asset is.
   * **Referenced elements**: the elements it references, in its nested entries too.
+  * **Pages**: of entries and assets, the pages of the site that showed them (see *References and edits*).
   * **Maintains**: of users, what they maintain (see [Maintainers](#maintainers)).
   * **Activity**: its latest activity, for users who may view the activity log.
 
@@ -119,6 +122,18 @@ the saves of signed-in users outside the queue that change an entry's fields or 
 Entries existing when Hub is installed or updated are given the date of their newest revision or change tracked by
 Craft made by a user, or of their last update if Craft knows neither. Entries never edited since fall back to their
 last update.
+
+**Usage on the site** tells where entries and assets are actually shown. While `enableUsage` is on, Hub records the
+entries and assets each HTML page of the site loads, by its site and path without the query string, at most once an hour
+per page, or on its next visit once content (entries, assets, categories, globals or tags) is saved. A page keeps what
+it loaded on its last visit, so what it no longer shows drops off, and pages not visited for `usageRetentionDays` are
+forgotten. The *Usage* tab of entries and assets and their edit sidebar list these pages under *Pages*, with the element
+each page is of, the template that loaded it (e.g. an included partial), the site, on multi-site installs, and when it
+was last seen. An entry's own URL is marked as its own page, with the templates the entry was passed to instead (e.g.
+`index → entries/page`), leaving out the layouts they extend. Previews, action requests (like GraphQL), error pages and
+other content types (like `sitemap.xml`) aren't recorded. Loaded isn't necessarily printed, pages served from a static
+cache are only seen as the cache is generated, parts served from `{% cache %}` tags keep the elements seen before, and
+files requested directly by their URL never reach Craft, so hotlinks aren't seen.
 
 All lists can be searched, filtered and sorted by clicking a column header, and filtered by diagnostics: the most urgent
 failed check of each item, or whether it passes all checks. Lists are filtered, sorted and counted on the server and load
@@ -438,6 +453,10 @@ return [
 	'activityRetentionDays' => 90,
 	// Whether drafts created and deleted are recorded too, rather than only once they're applied.
 	'activityDrafts' => false,
+	// Whether the entries and assets the pages of the site load are recorded, to show where they're shown.
+	'enableUsage' => true,
+	// Pages not visited for this many days are forgotten; 0 keeps them forever.
+	'usageRetentionDays' => 90,
 	// Whether the entries and assets pages have a trash tab.
 	'enableTrash' => true,
 	// Whether the files of assets moved to the trash are kept, so the assets can be restored.
@@ -458,7 +477,8 @@ its values, keeping the keys and the placeholders like `{name}` and `{count, plu
 ## Limitations
 
 * "Unreferenced" entries and assets with "no references" are those no relation or indexed reference tag targets (see
-  *References and edits*). Templates querying them directly, and links by their URL, aren't taken into account.
+  *References and edits*). Templates querying them directly, and links by their URL, aren't taken into account; the
+  *Pages* panel tells whether pages of the site loaded them.
 * The statistics of reference fields (e.g. on section pages) count relations only.
 * In snapshots, the distinct sources and targets of references are counted per site, so for several sites they're the
   sum of those of each site, which may count the same element more than once. A snapshot's values that depend on a

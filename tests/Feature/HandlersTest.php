@@ -27,6 +27,7 @@ use SomehowDigital\Craft\Hub\handlers\DefineSidebarHtmlHandler;
 use SomehowDigital\Craft\Hub\handlers\RegisterCpNavItemsHandler;
 use SomehowDigital\Craft\Hub\handlers\RegisterCpRoutesHandler;
 use SomehowDigital\Craft\Hub\handlers\UserGroupSidebarHandler;
+use SomehowDigital\Craft\Hub\Hub;
 use SomehowDigital\Craft\Hub\models\Check;
 use SomehowDigital\Craft\Hub\models\MaintainerSource;
 use SomehowDigital\Craft\Hub\services\ColumnService;
@@ -50,7 +51,7 @@ it('routes the Hub pages to their controllers', function (): void {
 		'hub/data/assets/diagnostics' => 'hub/files/diagnostics',
 		'hub/data/assets/trash' => 'hub/files/trash',
 		'hub/data/assets/<id:\d+>' => 'hub/files/view',
-		'hub/data/assets/<id:\d+>/<tab:transforms|diagnostics>' => 'hub/files/view',
+		'hub/data/assets/<id:\d+>/<tab:transforms|history|diagnostics>' => 'hub/files/view',
 		'hub/data/users' => 'hub/users/index',
 		'hub/data/users/diagnostics' => 'hub/users/diagnostics',
 		'hub/data/users/groups' => 'hub/users/groups',
@@ -83,8 +84,9 @@ it('routes the Hub pages to their controllers', function (): void {
 		'hub/manage/settings/maintainers' => 'hub/settings/maintainers',
 		'hub/manage/settings/statistics' => 'hub/settings/statistics',
 		'hub/manage/settings/activity' => 'hub/settings/activity',
+		'hub/manage/settings/usage' => 'hub/settings/usage',
 		'hub/manage/settings/trash' => 'hub/settings/trash',
-	])->and($event->rules)->toHaveCount(60);
+	])->and($event->rules)->toHaveCount(61);
 
 	foreach (array_unique(array_filter($event->rules, is_string(...))) as $route) {
 		[, $controller, $action] = explode('/', $route);
@@ -135,6 +137,36 @@ function sidebarEvent(mixed $sender): DefineHtmlEvent
 	$event->sender = $sender;
 
 	return $event;
+}
+
+/**
+ * Renders the sidebar of a user group with the plugin, along with the variables given.
+ *
+ * @param array<string,mixed> $variables
+ */
+function renderSidebar(Hub $hub, array $variables): string
+{
+	$plugins = Mockery::mock(Craft::$app->getPlugins())->makePartial();
+	$plugins->shouldReceive('getPlugin')->with('hub')->andReturn($hub);
+	Craft::$app->set('plugins', $plugins);
+	Craft::$app->getView()->setTemplateMode(View::TEMPLATE_MODE_CP);
+
+	return Craft::$app->getView()->renderTemplate('hub/_sidebar/hub', [
+		'element' => new UserGroup(['id' => 3, 'name' => 'Editors']),
+		'list' => ColumnService::LIST_USER_GROUPS,
+		'maintainers' => [],
+		'activitySubject' => 'userGroup',
+		'labels' => null,
+		'allLabels' => null,
+		'canManageLabels' => false,
+		'checks' => null,
+		'lastEdit' => null,
+		'references' => null,
+		'referenced' => null,
+		'maintained' => [],
+		'activities' => null,
+		...$variables,
+	]);
 }
 
 /**
@@ -534,28 +566,22 @@ it('leaves user group pages alone for users without access', function (): void {
 });
 
 it('renders the panel of a user group, linking to its Hub page', function (): void {
-	$plugins = Mockery::mock(Craft::$app->getPlugins())->makePartial();
-	$plugins->shouldReceive('getPlugin')->with('hub')->andReturn($this->hub());
-	Craft::$app->set('plugins', $plugins);
-	Craft::$app->getView()->setTemplateMode(View::TEMPLATE_MODE_CP);
-
-	$html = Craft::$app->getView()->renderTemplate('hub/_sidebar/hub', [
-		'element' => new UserGroup(['id' => 3, 'name' => 'Editors']),
-		'list' => ColumnService::LIST_USER_GROUPS,
-		'maintainers' => [],
-		'activitySubject' => 'userGroup',
-		'labels' => [],
-		'allLabels' => [],
-		'canManageLabels' => false,
-		'checks' => null,
-		'lastEdit' => null,
-		'references' => null,
-		'referenced' => null,
-		'maintained' => [],
-		'activities' => null,
-	]);
+	$html = renderSidebar($this->hub(), ['labels' => [], 'allLabels' => []]);
 
 	expect($html)->toContain('data-hub-sidebar-labels="' . ColumnService::LIST_USER_GROUPS . '"')
 		->and($html)->toContain('data-hub-sidebar-id="3"')
 		->and($html)->toContain('hub/data/users/groups/3');
+});
+
+it('renders the pages of the site showing an element in its panel, opening each', function (): void {
+	$usage = ['url' => 'https://example.com/news', 'path' => '/news', 'siteId' => 1, 'page' => null, 'own' => false, 'template' => '_partials/footer', 'dateSeen' => new DateTime()];
+
+	$html = renderSidebar($this->hub(), ['usages' => array_fill(0, 10, $usage), 'usageCount' => 30]);
+
+	expect($html)->toContain('data-hub-sidebar-section="usages"')
+		->and($html)->toContain('>30<')
+		->and(substr_count($html, 'class="hub-sidebar__visit" href="https://example.com/news"'))->toBe(10)
+		->and($html)->toContain('<code class="hub-sidebar__path-text">/news</code>')
+		->and($html)->toContain('<span>_partials/footer</span>')
+		->and($html)->toContain('Show all pages');
 });
