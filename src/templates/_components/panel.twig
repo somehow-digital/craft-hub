@@ -23,7 +23,8 @@
 {% set panelPage = craft.app.request.pageNum > 1 ? '/p' ~ craft.app.request.pageNum : '' %}
 {% set panelLazyUrl = panelDeferred ? (lazy ?? url(craft.app.request.pathInfo ~ panelPage, craft.app.request.queryParamsWithoutPath|merge({panel: panelKey}))) : null %}
 {% set panelRequested = collapsible and not panelDeferred and craft.app.request.getQueryParam('panel') == panelKey %}
-{% set descriptionId = (heading ?? false) and (description ?? false) ? 'hub-panel-description-' ~ random() : null %}
+{# Collapsible panels load their header anew, whose info button must still open the description the page rendered. #}
+{% set descriptionId = (heading ?? false) and (description ?? false) ? 'hub-panel-description-' ~ (collapsible ? panelKey|kebab : random()) : null %}
 
 <section class="hub-panel"{% if id ?? false %} id="{{ id }}"{% endif %}>
 	{% if collapsible %}<details class="hub-panel__details" data-hub-panel="{{ panelKey }}"{% if panelLazyUrl %} data-hub-lazy="{{ panelLazyUrl }}"{% endif %}>{% endif %}
