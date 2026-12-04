@@ -1,7 +1,7 @@
 gabarito
-resvg
 slideouts
 symfony
+takumi
 unlabels
 uploaders
 voidzero
