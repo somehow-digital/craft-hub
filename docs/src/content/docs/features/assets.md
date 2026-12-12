@@ -11,14 +11,15 @@ _Data → Assets_ lists the assets of all volumes.
 
 **Search** by filename or title.
 
-**Filter** by volume, file kind, usage, and missing alternative text.
+**Filter** by volume, file kind, usage, whether and on how many pages of the site they're shown, and missing alternative text.
 
 ## Detail page
 
 - The file's metadata: path, URL, MIME type, dimensions, focal point, uploader and dates.
 - A preview, for images.
 - Its title and alternative text per site.
-- The elements referencing it and those it references.
+- A **Usage** tab with the elements referencing it and those it references, and the pages of the site that showed it (see [usage on the site](/features/references-and-edits/#usage-on-the-site)).
+- A **History** tab with its latest activity.
 - The image transforms generated for it.
 
 ## Diagnostics

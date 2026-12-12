@@ -3,7 +3,7 @@
 	summary cards, while statistics are enabled, and a diagnostics tab listing the checks, while diagnostics are enabled, each on
 	its own URL below that of the page.
 
-	Variables: path (of the page, which is its overview), checks, selectedTab (`overview`, a list tab's ID, `statistics` or
+	Variables: path (of the page, which is its overview), overviewLabel (of its tab, `Overview` by default), checks, selectedTab (`overview`, a list tab's ID, `statistics` or
 	`diagnostics`), listTabs (`id` and `label` of each list tab, if any, its ID being its path segment), statisticsTab (whether
 	the page has a statistics tab), summary (its cards, on that tab), statisticsEnabled (see Settings::$enableStatistics),
 	diagnosticsTab (whether the page has a diagnostics tab, as it does by default), diagnosticsEnabled (see
@@ -19,7 +19,7 @@
 {% set plugin = craft.app.plugins.getPlugin('hub') %}
 {% set listTabs = (listTabs ?? [])|filter(listTab => listTab.id not in ['entries', 'assets'] or plugin.access.canView(listTab.id)) %}
 
-{% set tabs = {overview: {label: 'Overview'|t('hub'), url: url(path, {hubSite: hubSite})}} %}
+{% set tabs = {overview: {label: overviewLabel ?? 'Overview'|t('hub'), url: url(path, {hubSite: hubSite})}} %}
 {% for listTab in listTabs %}
 	{% set tabs = tabs|merge({(listTab.id): {label: listTab.label, url: url(path ~ '/' ~ listTab.id, {hubSite: hubSite})}}) %}
 {% endfor %}

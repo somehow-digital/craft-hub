@@ -49,6 +49,13 @@ final class EntryFilter extends Model
 
 	public ?int $referencesMin = null;
 
+	/** whether the entries are shown on pages of the site (`shown` or `unshown`), see UsageService */
+	public ?string $pages = null;
+
+	public ?int $pagesMin = null;
+
+	public ?int $pagesMax = null;
+
 	public ?int $referencesMax = null;
 
 	/** post dates, both days included */
