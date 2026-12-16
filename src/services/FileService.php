@@ -52,6 +52,7 @@ final class FileService extends Component
 	public const SORT_DIMENSIONS = 'dimensions';
 	public const SORT_SIZE = 'size';
 	public const SORT_REFERENCES = 'references';
+	public const SORT_PAGES = 'pages';
 	public const SORT_UPLOADED = 'uploaded';
 
 	/** Conditions matching the files of each orientation but square; files without dimensions match none. */
@@ -149,10 +150,15 @@ final class FileService extends Component
 			$query->andWhere($filter->usage === self::USAGE_USED ? $review->referencedCondition() : $review->unreferencedCondition());
 		}
 
+		if ($filter->pages !== null) {
+			$query->andWhere(UsageService::shownCondition($filter->pages === UsageService::PAGES_SHOWN));
+		}
+
 		$megabytes = fn(?float $value): ?int => $value !== null ? (int) round($value * 1024 * 1024) : null;
 
 		$conditions = [
 			Range::condition(new Expression($review->referenceCountSql()), $filter->referencesMin, $filter->referencesMax),
+			Range::condition(new Expression(UsageService::countSql()), $filter->pagesMin, $filter->pagesMax),
 			Range::condition('assets.size', $megabytes($filter->sizeMin), $megabytes($filter->sizeMax)),
 			Range::condition('assets.width', $filter->widthMin, $filter->widthMax),
 			Range::condition('assets.height', $filter->heightMin, $filter->heightMax),
@@ -255,6 +261,7 @@ final class FileService extends Component
 			self::SORT_DIMENSIONS => SORT_DESC,
 			self::SORT_SIZE => SORT_DESC,
 			self::SORT_REFERENCES => SORT_DESC,
+			self::SORT_PAGES => SORT_DESC,
 			self::SORT_UPLOADED => SORT_DESC,
 		];
 	}
@@ -700,7 +707,7 @@ final class FileService extends Component
 	}
 
 	/**
-	 * Sorting by volume and references uses subqueries, as the asset query joins neither.
+	 * Sorting by volume, references and pages uses subqueries, as the asset query joins neither.
 	 *
 	 * @return array<string,int>
 	 */
@@ -715,6 +722,7 @@ final class FileService extends Component
 			self::SORT_DIMENSIONS => ['assets.width', 'assets.height'],
 			self::SORT_SIZE => ['assets.size'],
 			self::SORT_REFERENCES => [$review->referenceCountSql()],
+			self::SORT_PAGES => [UsageService::countSql()],
 			default => ['elements.dateCreated'],
 		};
 

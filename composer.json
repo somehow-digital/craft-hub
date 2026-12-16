@@ -29,7 +29,8 @@
 		"ext-filter": "*",
 		"ext-mbstring": "*",
 		"ext-zip": "*",
-		"craftcms/cms": "^5.11.0"
+		"craftcms/cms": "^5.11.0",
+		"twig/twig": "^3.28"
 	},
 	"require-dev": {
 		"craftcms/phpstan": "dev-main",

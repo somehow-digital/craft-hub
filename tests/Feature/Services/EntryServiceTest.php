@@ -12,6 +12,7 @@ use SomehowDigital\Craft\Hub\elements\db\LastEditedEntryQuery;
 use SomehowDigital\Craft\Hub\models\EntryFilter;
 use SomehowDigital\Craft\Hub\models\FilterParams;
 use SomehowDigital\Craft\Hub\services\EntryService;
+use SomehowDigital\Craft\Hub\services\UsageService;
 use SomehowDigital\Craft\Hub\Tests\Support\ElementQueries;
 
 beforeEach(function (): void {
@@ -116,6 +117,25 @@ it('narrows the entries by usage and number of references, relations and referen
 	'unreferenced' => [EntryService::USAGE_UNREFERENCED, true],
 ]);
 
+it('narrows the entries by whether pages of the site show them', function (string $pages, string $operator): void {
+	$conditions = conditions($this->hub()->entries->getQuery(entryFilter(['pages' => $pages])));
+
+	expect(at($conditions, 1, 0))->toBe($operator)
+		->and(conditionSql(arrayAt($conditions, 1)))->toContain('`hubUsages`.`elementId` = `elements`.`id`');
+})->with([
+	'shown' => [UsageService::PAGES_SHOWN, 'exists'],
+	'unshown' => [UsageService::PAGES_UNSHOWN, 'not exists'],
+]);
+
+it('narrows the entries by their number of pages', function (): void {
+	$conditions = conditions($this->hub()->entries->getQuery(entryFilter(['pagesMin' => 2, 'pagesMax' => 5])));
+
+	expect(at($conditions, 1, 0))->toBe('and')
+		->and(asString(at($conditions, 1, 1, 1)))->toContain('{{%hub_usages}} [[hubUsages]]')
+		->and(at($conditions, 1, 1, 2))->toBe(2)
+		->and(at($conditions, 1, 2, 2))->toBe(5);
+});
+
 it('ignores unknown usage values', function (): void {
 	expect(conditions($this->hub()->entries->getQuery(entryFilter(['usage' => 'any']))))->toHaveCount(1);
 });
@@ -177,6 +197,7 @@ it('sorts the entries', function (string $sort, string $column): void {
 	'origin field' => [EntryService::SORT_ORIGIN, '[[hubFields.name]]'],
 	'type' => [EntryService::SORT_TYPE, '[[hubEntryTypes.name]]'],
 	'references' => [EntryService::SORT_REFERENCES, 'COUNT(*)'],
+	'pages' => [EntryService::SORT_PAGES, '{{%hub_usages}} [[hubUsages]]'],
 	'posted' => [EntryService::SORT_POSTED, 'entries.postDate'],
 	'updated' => [EntryService::SORT_UPDATED, 'elements.dateUpdated'],
 	'unknown' => ['unknown', 'elements.dateUpdated'],
@@ -188,6 +209,7 @@ it('lists the sort columns with their default direction', function (): void {
 		'origin' => SORT_ASC,
 		'type' => SORT_ASC,
 		'references' => SORT_DESC,
+		'pages' => SORT_DESC,
 		'posted' => SORT_DESC,
 		'updated' => SORT_DESC,
 	])->and($this->hub()->entries->getStatuses())->toBe(['live', 'pending', 'expired', 'disabled']);

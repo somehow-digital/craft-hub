@@ -26,7 +26,7 @@ final class RegisterCpRoutesHandler
 
 	/** tabs listing the entries, assets, transforms or history of each detail page, by the path of its index page */
 	private const LIST_TABS = [
-		'hub/data/assets' => ['transforms'],
+		'hub/data/assets' => ['transforms', 'history'],
 		'hub/data/entries' => ['history'],
 		'hub/data/users' => ['entries', 'assets'],
 		'hub/structure/entry-types' => ['entries'],
@@ -66,7 +66,7 @@ final class RegisterCpRoutesHandler
 
 		// The settings page, below the "Hub" navigation item, leads to its first tab: one managing the saved filters of the
 		// lists, one managing the labels, which are the same for all lists, one managing the checks of the diagnostics tabs,
-		// and ones with the settings of the maintainers, of the statistics, of the activity log and of the trash.
+		// and ones with the settings of the maintainers, of the statistics, of the activity log, of the usage on the site and of the trash.
 		$event->rules['hub/manage/settings'] = 'hub/settings/index';
 		$event->rules['hub/manage/settings/labels'] = 'hub/labels/index';
 		$event->rules['hub/manage/settings/labels/new'] = 'hub/labels/edit';
@@ -80,6 +80,7 @@ final class RegisterCpRoutesHandler
 		$event->rules['hub/manage/settings/maintainers'] = 'hub/settings/maintainers';
 		$event->rules['hub/manage/settings/statistics'] = 'hub/settings/statistics';
 		$event->rules['hub/manage/settings/activity'] = 'hub/settings/activity';
+		$event->rules['hub/manage/settings/usage'] = 'hub/settings/usage';
 		$event->rules['hub/manage/settings/trash'] = 'hub/settings/trash';
 
 		foreach (self::PAGES as $path => $controller) {

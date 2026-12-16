@@ -25,4 +25,5 @@ final class Tables
 	public const SNAPSHOT_ENTRIES = '{{%hub_snapshot_entries}}';
 	public const SNAPSHOT_REFERENCES = '{{%hub_snapshot_references}}';
 	public const SNOOZES = '{{%hub_snoozes}}';
+	public const USAGES = '{{%hub_usages}}';
 }

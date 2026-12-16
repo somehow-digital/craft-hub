@@ -47,6 +47,13 @@ final class FileFilter extends Model
 
 	public ?int $referencesMin = null;
 
+	/** whether the files are shown on pages of the site (`shown` or `unshown`), see UsageService */
+	public ?string $pages = null;
+
+	public ?int $pagesMin = null;
+
+	public ?int $pagesMax = null;
+
 	public ?int $referencesMax = null;
 
 	/** file size in megabytes */

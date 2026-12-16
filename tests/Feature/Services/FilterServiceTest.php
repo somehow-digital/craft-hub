@@ -58,6 +58,13 @@ it('lists the predefined filters of each kind in their own order, configured one
 		->and($sections[3]->getListParams())->toBe(['filter' => 'public']);
 });
 
+it('offers the filters of entries and assets on no page only while pages are recorded', function (bool $enabled): void {
+	$this->hub()->settings->enableUsage = $enabled;
+	$defaults = $this->hub()->filters->getDefaults();
+
+	expect(isset($defaults['entries']['unshown'], $defaults['assets']['unshown']))->toBe($enabled);
+})->with([true, false]);
+
 it('offers the predefined filters with their configured thresholds, or their defaults', function (): void {
 	$this->db()->respond(sqlFrom(Tables::FILTERS), [thresholdRow('assets', 'large', 12)]);
 	$large = $this->hub()->filters->getFilter(CheckKind::Assets, 'large');
@@ -206,7 +213,7 @@ it('reorders the filters offered to everyone and gives the predefined ones a row
 	$this->hub()->filters->saveDefaults();
 
 	expect($this->db()->queriesMatching(sqlUpdate(Tables::FILTERS))[0])->toContain('`sortOrder`=1')->toContain('`id`=2')->toContain(GLOBAL_FILTERS)
-		->and($this->db()->queriesMatching(sqlInsertInto(Tables::FILTERS)))->toHaveCount(33);
+		->and($this->db()->queriesMatching(sqlInsertInto(Tables::FILTERS)))->toHaveCount(35);
 });
 
 it('narrows the elements to those a custom filter matches, on the selected sites', function (): void {

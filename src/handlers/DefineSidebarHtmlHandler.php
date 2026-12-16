@@ -23,11 +23,12 @@ use SomehowDigital\Craft\Hub\services\EditService;
 use SomehowDigital\Craft\Hub\services\LabelService;
 use SomehowDigital\Craft\Hub\services\MaintainerService;
 use SomehowDigital\Craft\Hub\services\ReferenceService;
+use SomehowDigital\Craft\Hub\services\UsageService;
 
 /**
  * Adds the Hub's panel to the edit sidebar of entries, assets and users, for users who may view their Hub page: the
  * element's maintainers, its labels, which users who may label it change right there, the checks it fails, when an entry
- * was last edited and by whom, the elements referencing it and those it references, what a user maintains, and, for users
+ * was last edited and by whom, the elements referencing it and those it references, the pages of the site showing it, what a user maintains, and, for users
  * who may view the activity log, its latest activity. Everyone else gets the maintainers alone, if it has any, as
  * they're there for whoever edits it. Drafts and revisions show those of their canonical element, as Hub's lists hold those.
  *
@@ -38,6 +39,9 @@ final readonly class DefineSidebarHtmlHandler
 	/** latest activities shown in the panel */
 	public const ACTIVITY_LIMIT = 5;
 
+	/** most pages of the site listed, see UsageService::getUsages() */
+	private const USAGE_LIMIT = 10;
+
 	public function __construct(
 		private AccessService $access,
 		private MaintainerService $maintainers,
@@ -45,6 +49,7 @@ final readonly class DefineSidebarHtmlHandler
 		private CheckService $checks,
 		private EditService $edits,
 		private ReferenceService $references,
+		private UsageService $usages,
 		private ActivityService $activity,
 		private ActivityFeedService $feed,
 		private Settings $settings,
@@ -95,6 +100,8 @@ final readonly class DefineSidebarHtmlHandler
 				'lastEdit' => null,
 				'references' => null,
 				'referenced' => null,
+				'usages' => null,
+				'usageCount' => 0,
 				'maintained' => null,
 				'activities' => null,
 			]),
@@ -120,6 +127,10 @@ final readonly class DefineSidebarHtmlHandler
 			'lastEdit' => $canonical instanceof Entry ? $this->edits->getLastEdit($canonical) : null,
 			'references' => $this->references->getReferences($element),
 			'referenced' => $this->references->getReferenced($element),
+			...($this->usages->isEnabled() && ($canonical instanceof Entry || $canonical instanceof Asset) ? [
+				'usages' => $this->usages->getUsages($canonical, self::USAGE_LIMIT),
+				'usageCount' => $this->usages->countUsages($canonical),
+			] : ['usages' => null, 'usageCount' => 0]),
 			'maintained' => $canonical instanceof User ? $this->maintainers->getMaintainedBy($canonical) : [],
 			'activities' => $this->activity->canView() ? $this->feed->getItemActivities(ActivitySubject::fromElement($canonical), (int) $canonical->id, self::ACTIVITY_LIMIT) : null,
 		];

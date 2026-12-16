@@ -126,3 +126,34 @@ it('forgets the work counts of the user changing entries and assets, drafts incl
 		expect(forgotten())->toBe($expected, $name);
 	}
 });
+
+it('has the pages of the site recorded again once content is saved or deleted', function (): void {
+	$this->db()->tables = [Tables::USAGES];
+	$usages = $this->hub()->usages;
+	$visit = function () use ($usages): void {
+		$usages->load([new Entry(['id' => 5])], fn(): ?string => null);
+		$usages->record(1, '', null);
+	};
+
+	$visit();
+	$visit();
+	($this->saved)(new Entry(['id' => 6, 'siteId' => 1]));
+	$visit();
+	Event::trigger(Elements::class, Elements::EVENT_AFTER_DELETE_ELEMENT, new ElementEvent(['element' => new Entry(['id' => 6])]));
+	$visit();
+
+	expect($this->db()->queriesMatching('INTO {{%hub_usages}}'))->toHaveCount(3);
+});
+
+it('forgets the pages of elements deleted, other than of their drafts', function (): void {
+	$this->db()->tables = [Tables::USAGES];
+
+	Event::trigger(Elements::class, Elements::EVENT_AFTER_DELETE_ELEMENT, new ElementEvent(['element' => new Entry(['id' => 6, 'draftId' => 1, 'canonicalId' => 5])]));
+	Event::trigger(Elements::class, Elements::EVENT_AFTER_DELETE_ELEMENT, new ElementEvent(['element' => new Entry(['id' => 5])]));
+
+	$deletes = $this->db()->queriesMatching(sqlDeleteFrom(Tables::USAGES));
+
+	expect($deletes)->toHaveCount(1)
+		->and($deletes[0])->toContain('pageId')
+		->and($deletes[0])->toContain('5');
+});

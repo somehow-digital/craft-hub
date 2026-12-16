@@ -58,7 +58,7 @@ it('edits the settings of the statistics, of the activity log and of the trash o
 	expect($response->template)->toBe('hub/pages/settings/' . $action)
 		->and($response->variables['settings'])->toBe($this->hub()->getSettings())
 		->and($response->variables['readOnly'])->toBeFalse();
-})->with(['maintainers', 'statistics', 'activity', 'trash']);
+})->with(['maintainers', 'statistics', 'activity', 'usage', 'trash']);
 
 it('still opens the settings of a feature while it is disabled, to enable it again', function (string $action, string $setting): void {
 	Craft::configure($this->hub()->settings, [$setting => false]);
@@ -76,7 +76,7 @@ it('still opens the settings of a feature while it is disabled, to enable it aga
 it('only lets admins edit the settings of the statistics, of the activity log and of the trash', function (string $action): void {
 	$this->actingAs(permissions: ['accessCp', 'accessCpWhenSystemIsOff', Permission::AccessData->value, Permission::ManageLabels->value, Permission::ManageDiagnostics->value]);
 	$this->runAction(SettingsController::class, $action);
-})->with(['maintainers', 'statistics', 'activity', 'trash'])->throws(ForbiddenHttpException::class);
+})->with(['maintainers', 'statistics', 'activity', 'usage', 'trash'])->throws(ForbiddenHttpException::class);
 
 it('sends users who may only manage the labels on to the labels tab', function (): void {
 	$this->actingAs(permissions: ['accessCp', 'accessCpWhenSystemIsOff', Permission::AccessData->value, Permission::ManageLabels->value]);

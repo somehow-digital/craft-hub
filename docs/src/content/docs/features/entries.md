@@ -16,13 +16,14 @@ _Data → Entries_ lists the entries of all sections.
 - origin (section or nested entry field), entry type and status
 - author and who last edited them
 - whether they're referenced, stale, or have drafts
+- whether pages of the site show them, and how many (see [usage on the site](/features/references-and-edits/#usage-on-the-site))
 - whether they have drafts or unsaved changes of the user viewing the list
 
 ## Detail page
 
 - The entry on each site, and when and by whom it was last edited.
-- The elements referencing it and those it references.
-- A **History** tab with its saved drafts and, for entries with versioning, its revisions (the current one marked, with creators and notes).
+- A **Usage** tab with the entry on each site, the elements referencing it and those it references, and the pages of the site that showed it (see [usage on the site](/features/references-and-edits/#usage-on-the-site)).
+- A **History** tab with its saved drafts, for entries with versioning its revisions (the current one marked, with creators and notes), and its latest activity.
 
 The _View entry_ button follows the same preview targets as the list.
 

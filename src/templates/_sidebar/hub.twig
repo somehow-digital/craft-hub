@@ -8,6 +8,8 @@
 	disabled), allLabels (Label[] to pick from, null unless the user may label it), canManageLabels, checks (Check[], null while
 	diagnostics are disabled), lastEdit (of entries, see EditService::getLastEdit(), null otherwise), references
 	(EntryReference[], null unless the user may view its Hub page), referenced (EntryReference[] it references, likewise),
+	usages (pages of the site showing an entry or asset, see UsageService::getUsages(), likewise, and null while not recorded),
+	usageCount (all of those pages, of which `usages` holds the first ones),
 	maintained (MaintainerSource[] of what a user maintains, likewise), activities (latest Activity[], null unless the user may
 	view the activity log), activitySubject (value of the element's ActivitySubject)
 #}
@@ -190,6 +192,42 @@
 			{{ _self.summary('arrow-up-right-from-square', 'Referenced elements'|t('hub'), _self.count(referenced|reduce((total, reference) => total + reference.paths|length, 0))) }}
 			<div class="hub-sidebar__body">
 				{{ _self.referenceList(referenced) }}
+			</div>
+		</details>
+	{% endif %}
+
+	{% if (usages ?? null) is not null %}
+		<details class="hub-sidebar__section" data-hub-sidebar-section="usages">
+			{{ _self.summary('browser', 'Pages'|t('hub'), _self.count(usageCount ?? usages|length)) }}
+			<div class="hub-sidebar__body">
+				{% if usages|length %}
+					<ul class="hub-sidebar__references">
+						{% for usage in usages %}
+							<li class="hub-sidebar__reference">
+								<div class="hub-sidebar__reference-element">
+									{% if usage.page %}{{ elementChip(usage.page, {hyperlink: true}) }}{% else %}<code class="hub-sidebar__path-text">{{ usage.path }}</code>{% endif %}
+									<span class="hub-sidebar__note hub-sidebar__type" title="{{ usage.path }}">{{ usage.own ? 'Own page'|t('hub') : (usage.dateSeen ? usage.dateSeen|timestamp('short')) }}</span>
+									{% if usage.url %}
+										<a class="hub-sidebar__visit" href="{{ usage.url }}" target="_blank" rel="noopener" title="{{ 'Open page'|t('hub') }}">{{ iconSvg('arrow-up-right-from-square') }}<span class="visually-hidden">{{ 'Open page'|t('hub') }}</span></a>
+									{% endif %}
+								</div>
+								{% if usage.template %}
+									<ul class="hub-sidebar__paths">
+										<li class="hub-sidebar__path">
+											<span class="hub-sidebar__field" title="{{ 'Template'|t('app') }}">{{ iconSvg('code') }}</span>
+											<span>{{ usage.template }}</span>
+										</li>
+									</ul>
+								{% endif %}
+							</li>
+						{% endfor %}
+					</ul>
+					{% if (usageCount ?? usages|length) > usages|length and hubUrl|trim %}
+						<a class="hub-sidebar__link" href="{{ hubUrl }}">{{ 'Show all pages'|t('hub') }}</a>
+					{% endif %}
+				{% else %}
+					<p class="hub-sidebar__empty">{{ 'No page of the site has shown this element yet.'|t('hub') }}</p>
+				{% endif %}
 			</div>
 		</details>
 	{% endif %}

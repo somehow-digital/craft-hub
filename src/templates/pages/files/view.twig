@@ -8,7 +8,8 @@
 {% set area = 'data' %}
 {% set selectedSubnavItem = 'assets' %}
 {% set path = 'hub/data/assets/' ~ asset.id %}
-{% set listTabs = hasTransforms ? [{id: 'transforms', label: 'Transforms'|t('hub')}] : [] %}
+{% set overviewLabel = 'Usage'|t('hub') %}
+{% set listTabs = (hasTransforms ? [{id: 'transforms', label: 'Transforms'|t('hub')}] : [])|merge(hasHistory ? [{id: 'history', label: 'History'|t('hub')}] : []) %}
 {% set crumbs = [
 	{label: 'Assets'|t('app'), url: url('hub/data/assets', {hubSite: hubSite})},
 	{label: volume.name|t('site'), url: url('hub/data/assets', {hubSite: hubSite, volume: volume.handle})},
@@ -135,93 +136,99 @@
 
 	{{ include('hub/_panels/referenced', {count: referencedCount}, false) }}
 
-	{{ include('hub/_panels/activity', {subject: 'asset', id: asset.id}, false) }}
+	{% if usageCount is not null %}
+		{{ include('hub/_panels/usages', {count: usageCount}, false) }}
+	{% endif %}
 {% endblock %}
 
 {% block list %}
-	{% embed 'hub/_components/panel' with {
-		heading: 'Transforms'|t('hub'),
-		description: 'Image transforms generated for this file. Deleted transforms are generated again when they are next requested.'|t('hub'),
-		icon: 'crop',
-		color: 'violet',
-		count: transforms|length,
-		collapsible: false,
-		canDeleteTransforms: canDeleteTransforms,
-		transforms: transforms,
-		asset: asset,
-	} only %}
-		{% block body %}
-			{% import 'hub/_components/macros' as hub %}
-			{# Transforms are selected for deletion by users who can save the file, previewing the transforms deleted. #}
-			{% set bulkActions = canDeleteTransforms ? {delete: {
-				label: 'Delete'|t('app'),
-				icon: 'trash',
-				confirm: 'Are you sure you want to delete the selected transforms?'|t('hub'),
-				preview: true,
-				previewAction: 'hub/files/preview-transforms',
-				titles: {one: 'Delete “{name}”?'|t('hub'), some: 'Delete {count} selected transforms?'|t('hub')},
-			}} : {} %}
-			{% if transforms|length %}
-				{% embed 'hub/_components/bulk' with {
-					list: {bulkActions: bulkActions, bulkSelection: null},
-					bulkNone: 'No transforms selected'|t('hub'),
-					bulkAction: 'hub/files/delete-transforms',
-					bulkParams: {assetId: asset.id},
-					transforms: transforms,
-				} only %}
-					{% block table %}
-						{% import 'hub/_components/macros' as hub %}
-						<div class="hub-table">
-							<table class="data fullwidth">
-								<thead>
-									<tr>
-										{{ hub.bulkAll(list.bulkActions) }}
-										<th>{{ 'Transform'|t('hub') }}</th>
-										<th>{{ 'Dimensions'|t('app') }}</th>
-										<th>{{ 'Format'|t('app') }}</th>
-										<th>{{ 'Size'|t('app') }}</th>
-										<th>{{ 'Filename'|t('app') }}</th>
-										<th>{{ 'Status'|t('app') }}</th>
-										<th>{{ 'Generated'|t('hub') }}</th>
-										<th><span class="visually-hidden">{{ 'URL'|t('app') }}</span></th>
-									</tr>
-								</thead>
-								<tbody>
-									{% for transform in transforms %}
-										<tr{% if transform.error %} data-severity="red"{% endif %}>
-											{{ hub.bulkItem(list.bulkActions, transform.id, transform.transformString, 'transformIds[]') }}
-											<th><code>{{ transform.transformString }}</code></th>
-											<td>{% if transform.width and transform.height %}{{ transform.width|number }} × {{ transform.height|number }} px{% else %}<span class="hub-muted">—</span>{% endif %}</td>
-											<td>{% if transform.outputFormat %}<code>{{ transform.outputFormat }}</code>{% if not transform.format %} <span class="hub-muted" title="{{ 'Picked by Craft, as the transform doesn’t set a format'|t('hub') }}">{{ 'auto'|t('hub') }}</span>{% endif %}{% else %}<span class="hub-muted">—</span>{% endif %}</td>
-											<td>{{ hub.size(transform.size) }}</td>
-											<td>{% if transform.filename %}<code>{{ transform.filename }}</code>{% else %}<span class="hub-muted">—</span>{% endif %}</td>
-											<td>
-												{% if transform.error %}
-													{{ hub.badge('Failed'|t('hub'), 'red', null, 'triangle-exclamation') }}
-												{% elseif transform.inProgress %}
-													{{ hub.badge('In progress'|t('hub'), 'amber', null, 'spinner') }}
-												{% elseif transform.fileExists %}
-													{{ hub.badge('Generated'|t('hub'), 'green', null, 'circle-check') }}
-												{% else %}
-													{{ hub.badge('Pending'|t('app'), 'gray', null, 'clock') }}
-												{% endif %}
-											</td>
-											<td>{{ hub.date(transform.dateIndexed) }}</td>
-											<td class="hub-visit-cell">
-												{%- if transform.url -%}
-													<a class="hub-visit" href="{{ transform.url }}" target="_blank" rel="noopener" title="{{ 'Open transform'|t('hub') }}" aria-label="{{ 'Open transform'|t('hub') }}">{{ iconSvg('arrow-up-right-from-square') }}</a>
-												{%- endif -%}
-											</td>
+	{% if selectedTab == 'history' %}
+		{{ include('hub/_panels/activity', {subject: 'asset', id: asset.id}, false) }}
+	{% else %}
+		{% embed 'hub/_components/panel' with {
+			heading: 'Transforms'|t('hub'),
+			description: 'Image transforms generated for this file. Deleted transforms are generated again when they are next requested.'|t('hub'),
+			icon: 'crop',
+			color: 'violet',
+			count: transforms|length,
+			collapsible: false,
+			canDeleteTransforms: canDeleteTransforms,
+			transforms: transforms,
+			asset: asset,
+		} only %}
+			{% block body %}
+				{% import 'hub/_components/macros' as hub %}
+				{# Transforms are selected for deletion by users who can save the file, previewing the transforms deleted. #}
+				{% set bulkActions = canDeleteTransforms ? {delete: {
+					label: 'Delete'|t('app'),
+					icon: 'trash',
+					confirm: 'Are you sure you want to delete the selected transforms?'|t('hub'),
+					preview: true,
+					previewAction: 'hub/files/preview-transforms',
+					titles: {one: 'Delete “{name}”?'|t('hub'), some: 'Delete {count} selected transforms?'|t('hub')},
+				}} : {} %}
+				{% if transforms|length %}
+					{% embed 'hub/_components/bulk' with {
+						list: {bulkActions: bulkActions, bulkSelection: null},
+						bulkNone: 'No transforms selected'|t('hub'),
+						bulkAction: 'hub/files/delete-transforms',
+						bulkParams: {assetId: asset.id},
+						transforms: transforms,
+					} only %}
+						{% block table %}
+							{% import 'hub/_components/macros' as hub %}
+							<div class="hub-table">
+								<table class="data fullwidth">
+									<thead>
+										<tr>
+											{{ hub.bulkAll(list.bulkActions) }}
+											<th>{{ 'Transform'|t('hub') }}</th>
+											<th>{{ 'Dimensions'|t('app') }}</th>
+											<th>{{ 'Format'|t('app') }}</th>
+											<th>{{ 'Size'|t('app') }}</th>
+											<th>{{ 'Filename'|t('app') }}</th>
+											<th>{{ 'Status'|t('app') }}</th>
+											<th>{{ 'Generated'|t('hub') }}</th>
+											<th><span class="visually-hidden">{{ 'URL'|t('app') }}</span></th>
 										</tr>
-									{% endfor %}
-								</tbody>
-							</table>
-						</div>
-					{% endblock %}
-				{% endembed %}
-			{% else %}
-				{{ hub.emptyState('crop', 'No transforms have been generated for this file.'|t('hub')) }}
-			{% endif %}
-		{% endblock %}
-	{% endembed %}
+									</thead>
+									<tbody>
+										{% for transform in transforms %}
+											<tr{% if transform.error %} data-severity="red"{% endif %}>
+												{{ hub.bulkItem(list.bulkActions, transform.id, transform.transformString, 'transformIds[]') }}
+												<th><code>{{ transform.transformString }}</code></th>
+												<td>{% if transform.width and transform.height %}{{ transform.width|number }} × {{ transform.height|number }} px{% else %}<span class="hub-muted">—</span>{% endif %}</td>
+												<td>{% if transform.outputFormat %}<code>{{ transform.outputFormat }}</code>{% if not transform.format %} <span class="hub-muted" title="{{ 'Picked by Craft, as the transform doesn’t set a format'|t('hub') }}">{{ 'auto'|t('hub') }}</span>{% endif %}{% else %}<span class="hub-muted">—</span>{% endif %}</td>
+												<td>{{ hub.size(transform.size) }}</td>
+												<td>{% if transform.filename %}<code>{{ transform.filename }}</code>{% else %}<span class="hub-muted">—</span>{% endif %}</td>
+												<td>
+													{% if transform.error %}
+														{{ hub.badge('Failed'|t('hub'), 'red', null, 'triangle-exclamation') }}
+													{% elseif transform.inProgress %}
+														{{ hub.badge('In progress'|t('hub'), 'amber', null, 'spinner') }}
+													{% elseif transform.fileExists %}
+														{{ hub.badge('Generated'|t('hub'), 'green', null, 'circle-check') }}
+													{% else %}
+														{{ hub.badge('Pending'|t('app'), 'gray', null, 'clock') }}
+													{% endif %}
+												</td>
+												<td>{{ hub.date(transform.dateIndexed) }}</td>
+												<td class="hub-visit-cell">
+													{%- if transform.url -%}
+														<a class="hub-visit" href="{{ transform.url }}" target="_blank" rel="noopener" title="{{ 'Open transform'|t('hub') }}" aria-label="{{ 'Open transform'|t('hub') }}">{{ iconSvg('arrow-up-right-from-square') }}</a>
+													{%- endif -%}
+												</td>
+											</tr>
+										{% endfor %}
+									</tbody>
+								</table>
+							</div>
+						{% endblock %}
+					{% endembed %}
+				{% else %}
+					{{ hub.emptyState('crop', 'No transforms have been generated for this file.'|t('hub')) }}
+				{% endif %}
+			{% endblock %}
+		{% endembed %}
+	{% endif %}
 {% endblock %}

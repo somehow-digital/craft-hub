@@ -65,6 +65,7 @@
 				unreferenced: {label: 'Unreferenced'|t('hub'), color: 'orange'},
 			}, list.filter.usage, {multiple: false, label: 'Usage'|t('hub')})
 				~ hub.range('references', 'Number of references'|t('hub'), list.filter.referencesMin, list.filter.referencesMax)) }}
+			{{ hub.pagesFilter(list) }}
 			{{ hub.dropdown('Dates'|t('hub'), 'calendar', hub.range('posted', 'Post Date'|t('app'), list.filter.postedFrom, list.filter.postedTo, {type: 'date'})
 				~ hub.range('updated', 'Last edited'|t('hub'), list.filter.updatedFrom, list.filter.updatedTo, {type: 'date'})) }}
 			{{ hub.labelFilter(list.labelOptions, list.filter.labels) }}
@@ -121,6 +122,8 @@
 													<span class="status {{ entry.status }}" aria-hidden="true"></span>{{ entry.statuses()[entry.status] ?? entry.status }}
 												{%- elseif column.key == 'references' -%}
 													{{ hub.num(references) }}
+												{%- elseif column.key == 'pages' -%}
+													{{ hub.num(list.pageCounts[entry.id] ?? 0) }}
 												{%- elseif column.key == 'posted' -%}
 													{{ hub.date(entry.postDate) }}
 												{%- elseif column.key == 'updated' -%}

@@ -18,6 +18,7 @@ use SomehowDigital\Craft\Hub\enums\ActivitySubject;
 use SomehowDigital\Craft\Hub\models\FileFilter;
 use SomehowDigital\Craft\Hub\models\FilterParams;
 use SomehowDigital\Craft\Hub\services\FileService;
+use SomehowDigital\Craft\Hub\services\UsageService;
 use SomehowDigital\Craft\Hub\Tests\Support\ElementQueries;
 
 beforeEach(function (): void {
@@ -108,6 +109,20 @@ it('narrows the files by usage, through relations or reference tags', function (
 	'unused' => [FileService::USAGE_UNUSED, true],
 ]);
 
+it('narrows the files by whether pages of the site show them', function (string $pages, string $operator): void {
+	$where = $this->hub()->files->getQuery(fileFilter(['pages' => $pages]))->where;
+
+	expect(at($where, 0))->toBe($operator)
+		->and(conditionSql($where))->toContain('`hubUsages`.`elementId` = `elements`.`id`');
+})->with([
+	'shown' => [UsageService::PAGES_SHOWN, 'exists'],
+	'unshown' => [UsageService::PAGES_UNSHOWN, 'not exists'],
+]);
+
+it('narrows the files by their number of pages', function (): void {
+	expect(conditionSql($this->hub()->files->getQuery(fileFilter(['pagesMin' => 1]))->where))->toContain('FROM `hub_usages` `hubUsages`');
+});
+
 it('narrows the files by ranges of references, size and dimensions', function (): void {
 	$conditions = conditions($this->hub()->files->getQuery(fileFilter([
 		'referencesMax' => 3,
@@ -166,6 +181,7 @@ it('lists the sort columns with their default direction', function (): void {
 		'dimensions' => SORT_DESC,
 		'size' => SORT_DESC,
 		'references' => SORT_DESC,
+		'pages' => SORT_DESC,
 		'uploaded' => SORT_DESC,
 	]);
 });

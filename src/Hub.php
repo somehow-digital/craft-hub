@@ -43,6 +43,7 @@ use SomehowDigital\Craft\Hub\handlers\RegisterCpNavItemsHandler;
 use SomehowDigital\Craft\Hub\handlers\RegisterCpRoutesHandler;
 use SomehowDigital\Craft\Hub\handlers\RegisterPermissionsHandler;
 use SomehowDigital\Craft\Hub\handlers\TrashTracker;
+use SomehowDigital\Craft\Hub\handlers\UsageTracker;
 use SomehowDigital\Craft\Hub\handlers\UserGroupSidebarHandler;
 use SomehowDigital\Craft\Hub\jobs\IndexReferencesJob;
 use SomehowDigital\Craft\Hub\jobs\TakeSnapshotJob;
@@ -73,6 +74,7 @@ use SomehowDigital\Craft\Hub\services\SnapshotService;
 use SomehowDigital\Craft\Hub\services\StatisticsService;
 use SomehowDigital\Craft\Hub\services\StructureService;
 use SomehowDigital\Craft\Hub\services\TrashService;
+use SomehowDigital\Craft\Hub\services\UsageService;
 use SomehowDigital\Craft\Hub\services\UserService;
 use SomehowDigital\Craft\Hub\services\VolumeService;
 use SomehowDigital\Craft\Hub\services\WorkService;
@@ -125,6 +127,7 @@ use yii\web\Session;
  * @property StatisticsService $statistics
  * @property StructureService $structure
  * @property TrashService $trash
+ * @property UsageService $usages
  * @property UserService $users
  * @property VolumeService $volumes
  * @property WorkService $work
@@ -159,6 +162,7 @@ final class Hub extends Plugin
 		$this->registerActivityTracking();
 		$this->registerContentTracking();
 		$this->registerTrashTracking();
+		$this->registerUsageTracking();
 
 		if (Craft::$app->getRequest()->getIsCpRequest()) {
 			$this->registerCpRoutes();
@@ -193,9 +197,9 @@ final class Hub extends Plugin
 			FieldsSummary::class => fn(): FieldsSummary => new FieldsSummary(Craft::createObject(SiteScopeService::class), Craft::createObject(SnapshotService::class), Craft::createObject(StructureService::class), Craft::createObject(VolumeService::class), Craft::createObject(StatisticsService::class)),
 			FileService::class => fn(): FileService => new FileService(Craft::createObject(ReviewService::class), Craft::createObject(SiteScopeService::class), Craft::createObject(QueryService::class), Craft::createObject(LabelService::class), Craft::createObject(FilterService::class), Craft::createObject(UserService::class), Craft::createObject(ActivityService::class), Craft::$app->getDb(), Craft::$app->getElements(), Craft::$app->getImageTransforms(), Craft::$app->getVolumes(), Craft::$app->getAssets(), Craft::$app->getRequest(), $this->webUser()),
 			FilesSummary::class => fn(): FilesSummary => new FilesSummary(Craft::createObject(SiteScopeService::class), Craft::createObject(SnapshotService::class), Craft::createObject(StructureService::class), Craft::createObject(VolumeService::class), Craft::createObject(StatisticsService::class), Craft::createObject(FileService::class)),
-			FilterService::class => fn(): FilterService => new FilterService(Craft::createObject(SiteScopeService::class), Craft::$app->getDb(), $this->cache(), $this->webUser()),
+			FilterService::class => fn(): FilterService => new FilterService(Craft::createObject(SiteScopeService::class), Craft::$app->getDb(), $this->cache(), $this->settings, $this->webUser()),
 			LabelService::class => fn(): LabelService => new LabelService($this->settings, Craft::createObject(AccessService::class), Craft::createObject(ActivityService::class), Craft::$app->getDb(), Craft::$app->getEntries(), Craft::$app->getFields(), Craft::$app->getVolumes(), Craft::$app->getUserGroups(), $this->webUser()),
-			ListFilterService::class => fn(): ListFilterService => new ListFilterService(Craft::createObject(LabelService::class), Craft::createObject(FilterService::class), Craft::createObject(StructureService::class), Craft::createObject(EntryService::class), Craft::createObject(VolumeService::class), Craft::createObject(UserService::class), Craft::$app->getEntries(), Craft::$app->getVolumes()),
+			ListFilterService::class => fn(): ListFilterService => new ListFilterService(Craft::createObject(LabelService::class), Craft::createObject(FilterService::class), Craft::createObject(StructureService::class), Craft::createObject(EntryService::class), Craft::createObject(VolumeService::class), Craft::createObject(UserService::class), Craft::createObject(UsageService::class), Craft::$app->getEntries(), Craft::$app->getVolumes()),
 			ListService::class => fn(): ListService => new ListService(Craft::createObject(FilterService::class), Craft::createObject(StructureService::class), Craft::createObject(VolumeService::class), Craft::createObject(LabelService::class)),
 			MaintainerService::class => fn(): MaintainerService => new MaintainerService($this->settings, Craft::createObject(AccessService::class), Craft::createObject(ActivityService::class), Craft::createObject(UserService::class), Craft::$app->getEntries(), Craft::$app->getFields(), Craft::$app->getVolumes(), Craft::$app->getUserGroups(), Craft::$app->getDb(), $this->webUser()),
 			NavigationService::class => fn(): NavigationService => new NavigationService(Craft::createObject(AccessService::class), Craft::createObject(WorkService::class), Craft::createObject(ActivityService::class), Craft::createObject(SiteScopeService::class), $this->webRequest()),
@@ -209,6 +213,7 @@ final class Hub extends Plugin
 			StatisticsService::class => fn(): StatisticsService => new StatisticsService(Craft::createObject(SiteScopeService::class), Craft::$app->getDb()),
 			StructureService::class => fn(): StructureService => new StructureService(Craft::createObject(SiteScopeService::class), Craft::createObject(StatisticsService::class), Craft::$app->getEntries(), Craft::$app->getFields(), Craft::$app->getSites(), Craft::$app->getVolumes(), Craft::$app->getCategories(), Craft::$app->getTags(), Craft::$app->getGlobals()),
 			TrashService::class => fn(): TrashService => new TrashService(Craft::createObject(EntryService::class), Craft::createObject(SiteScopeService::class), Craft::createObject(ReviewService::class), Craft::createObject(QueryService::class), Craft::createObject(FileService::class), Craft::createObject(UserService::class), Craft::$app->getVolumes(), Craft::$app->getEntries(), Craft::$app->getDb()),
+			UsageService::class => fn(): UsageService => new UsageService($this->settings, Craft::$app->getDb(), $this->cache(), Craft::$app->getSites()),
 			UserService::class => fn(): UserService => new UserService(Craft::createObject(QueryService::class), Craft::createObject(LabelService::class), Craft::createObject(FilterService::class), Craft::$app->getUserGroups(), Craft::$app->getUserPermissions(), Craft::$app->getElements(), Craft::$app->getProjectConfig(), Craft::$app->getDb(), static fn(): CmsEdition => Craft::$app->edition, $this->webUser()),
 			UsersSummary::class => fn(): UsersSummary => new UsersSummary(Craft::createObject(SiteScopeService::class), Craft::createObject(SnapshotService::class), Craft::createObject(StructureService::class), Craft::createObject(VolumeService::class), Craft::createObject(StatisticsService::class), Craft::createObject(FilterService::class), Craft::createObject(UserService::class), Craft::$app->getUserGroups()),
 			VolumeService::class => fn(): VolumeService => new VolumeService(Craft::createObject(SiteScopeService::class), Craft::createObject(StatisticsService::class), Craft::$app->getVolumes(), Craft::$app->getFields()),
@@ -291,6 +296,7 @@ final class Hub extends Plugin
 				'statistics' => ['class' => StatisticsService::class],
 				'structure' => ['class' => StructureService::class],
 				'trash' => ['class' => TrashService::class],
+				'usages' => ['class' => UsageService::class],
 				'users' => ['class' => UserService::class],
 				'volumes' => ['class' => VolumeService::class],
 				'work' => ['class' => WorkService::class],
@@ -391,6 +397,7 @@ final class Hub extends Plugin
 				$this->snapshots->deleteExpired();
 				$this->trash->deletePurgedFiles();
 				$this->work->deleteExpired();
+				$this->usages->deleteExpired();
 			}
 		);
 	}
@@ -445,6 +452,16 @@ final class Hub extends Plugin
 		}
 	}
 
+	/**
+	 * Records the entries and assets the pages of the site load, on site requests, while it's enabled, see UsageTracker.
+	 */
+	protected function registerUsageTracking(): void
+	{
+		if ($this->settings->enableUsage && Craft::$app->getRequest()->getIsSiteRequest()) {
+			$this->usageTracker()?->register();
+		}
+	}
+
 	protected function registerPermissions(): void
 	{
 		Event::on(
@@ -468,6 +485,7 @@ final class Hub extends Plugin
 			$this->checks,
 			$this->edits,
 			$this->references,
+			$this->usages,
 			$this->activity,
 			$this->feed,
 			$this->settings,
@@ -482,7 +500,15 @@ final class Hub extends Plugin
 
 	protected function contentTracker(): ContentTracker
 	{
-		return new ContentTracker($this->references, $this->edits, $this->work);
+		return new ContentTracker($this->references, $this->edits, $this->work, $this->usages);
+	}
+
+	protected function usageTracker(): ?UsageTracker
+	{
+		$request = $this->webRequest();
+		$response = $this->webResponse();
+
+		return $request instanceof WebRequest && $response instanceof WebResponse ? new UsageTracker($this->usages, $request, $response, Craft::$app->getUrlManager(), Craft::$app->getSites(), Craft::$app->getView()) : null;
 	}
 
 	protected function trashTracker(): TrashTracker

@@ -10,6 +10,7 @@ use craft\services\Tokens;
 use craft\web\twig\variables\Paginate;
 use SomehowDigital\Craft\Hub\controllers\EntriesController;
 use SomehowDigital\Craft\Hub\controllers\SectionsController;
+use SomehowDigital\Craft\Hub\db\Tables;
 use SomehowDigital\Craft\Hub\enums\Page;
 use SomehowDigital\Craft\Hub\enums\Permission;
 use SomehowDigital\Craft\Hub\models\EntryFilter;
@@ -90,6 +91,8 @@ it('reads the filters of the entries list', function (): void {
 		'author' => '3,x,-1',
 		'editor' => 'me,5',
 		'usage' => 'unreferenced',
+		'pages' => 'unshown',
+		'pagesMax' => '3',
 		'referencesMin' => '1',
 		'postedFrom' => '2024-01-01',
 		'postedTo' => '2024-13-45x',
@@ -111,6 +114,8 @@ it('reads the filters of the entries list', function (): void {
 		->and($filter->authors)->toBe([3])
 		->and($filter->editors)->toBe(['me', 5])
 		->and($filter->usage)->toBe('unreferenced')
+		->and($filter->pages)->toBe('unshown')
+		->and($filter->pagesMax)->toBe(3)
 		->and($filter->referencesMin)->toBe(1)
 		->and($filter->postedFrom?->format('Y-m-d'))->toBe('2024-01-01')
 		->and($filter->postedTo)->toBeNull()
@@ -125,9 +130,10 @@ it('reads the filters of the entries list', function (): void {
 
 it('ignores unknown usage values and origins', function (): void {
 	/** @var EntryFilter $filter */
-	$filter = at($this->runAction(EntriesController::class, 'index', query: ['usage' => 'any', 'origin' => 'any'])->variables, 'list', 'filter');
+	$filter = at($this->runAction(EntriesController::class, 'index', query: ['usage' => 'any', 'origin' => 'any', 'pages' => 'any'])->variables, 'list', 'filter');
 
 	expect($filter->usage)->toBeNull()
+		->and($filter->pages)->toBeNull()
 		->and($filter->origin)->toBeNull();
 });
 
@@ -187,6 +193,7 @@ it('shows an entry', function (): void {
 		->and($variables['referenceCount'])->toBe(0)
 		->and($variables['referencedCount'])->toBe(0)
 		->and($variables['siteCount'])->toBe(2)
+		->and($variables['usageCount'])->toBe(0)
 		->and($variables)->not->toHaveKeys(['references', 'referenced', 'sites'])
 		->and($variables['stale'])->toBeTrue()
 		->and($variables['checks'])->not->toBeEmpty();
@@ -262,7 +269,8 @@ it('loads the history only on its tab', function (): void {
 		->and(array_filter(ElementQueries::executed(Entry::class), fn(ElementQuery $query): bool => $query->revisions === true))->toBeEmpty();
 });
 
-it('has no history tab for entries without revisions or drafts', function (): void {
+it('has no history tab for entries without revisions or drafts, for users who may not view the activity log', function (): void {
+	$this->hub()->settings->enableActivity = false;
 	// Nested entries of fields without versioning have no revisions.
 	ElementQueries::respond(Entry::class, fn(EntryQuery $query): array => $query->asArray || $query->drafts === true ? [] : [new Entry(['id' => 1, 'siteId' => 1, 'fieldId' => 2, 'typeId' => 12])]);
 
@@ -369,6 +377,32 @@ it('leaves out the data of hidden columns', function (): void {
 		->and(at($variables, 'list', 'entries'))->toHaveCount(2);
 });
 
+it('ignores the filters by pages while they are not recorded, as the list hides them', function (): void {
+	$this->hub()->settings->enableUsage = false;
+
+	/** @var EntryFilter $filter */
+	$filter = at($this->runAction(EntriesController::class, 'index', query: ['pages' => 'unshown', 'pagesMin' => '2'])->variables, 'list', 'filter');
+
+	expect($filter->pages)->toBeNull()
+		->and($filter->pagesMin)->toBeNull();
+});
+
+it('counts the pages showing the entries, unless they are not recorded', function (): void {
+	$this->db()->tables = [Tables::USAGES];
+	$this->db()->respond('FROM {{%hub_usages}}', [['elementId' => 1, 'pages' => 4]]);
+	ElementQueries::respond(Entry::class, fn(EntryQuery $query): array => $query->asArray ? [] : listedEntries(1, 2));
+
+	$variables = $this->runAction(EntriesController::class, 'index')->variables;
+	$this->hub()->settings->enableUsage = false;
+	$disabled = $this->runAction(EntriesController::class, 'index')->variables;
+
+	expect(at($variables, 'list', 'pageCounts'))->toBe([1 => 4])
+		->and(array_column(arrayAt($variables, 'list', 'columns'), 'key'))->toContain('pages')
+		->and(array_column(arrayAt($disabled, 'list', 'columns'), 'key'))->not->toContain('pages')
+		->and(at($disabled, 'list', 'pageCounts'))->toBe([])
+		->and(at($disabled, 'list', 'showsPages'))->toBeFalse();
+});
+
 it('lists only the selected entries while reviewing them, whatever the filters', function (): void {
 	$this->session['hub:bulk:selection:entries:hub/data/entries'] = [5, 6];
 	$entry = new Entry(['id' => 5, 'siteId' => 1, 'sectionId' => 1, 'typeId' => 1]);
@@ -467,4 +501,26 @@ it('reads the filters of the trashed entries list', function (): void {
 		->and($filter->deletedTo?->format('Y-m-d'))->toBe('2024-01-31')
 		->and(at($variables, 'list', 'filtered'))->toBeTrue()
 		->and(at($variables, 'list', 'sort'))->toBe('title');
+});
+
+it('loads the pages of the site showing an entry, with their total, unless they are not recorded', function (): void {
+	$this->db()->tables = [Tables::USAGES];
+	$this->db()->respond('COUNT(*)', 120);
+	ElementQueries::respond(Entry::class, fn(EntryQuery $query): array => $query->asArray ? [] : listedEntries(1));
+
+	$panel = $this->runAction(EntriesController::class, 'view', ['id' => 1], ['panel' => 'usages']);
+	$this->hub()->settings->enableUsage = false;
+	$page = $this->runAction(EntriesController::class, 'view', ['id' => 1]);
+
+	expect($panel->template)->toBe('hub/_panels/usages')
+		->and($panel->variables['total'])->toBe(120)
+		->and($page->variables['usageCount'])->toBeNull();
+});
+
+it('keeps the activity of an entry on its history tab', function (): void {
+	ElementQueries::respond(Entry::class, fn(EntryQuery $query): array => $query->asArray ? [] : listedEntries(1));
+
+	$response = $this->runAction(EntriesController::class, 'view', ['id' => 1, 'tab' => 'history'], ['panel' => 'activity']);
+
+	expect($response->template)->toBe('hub/_panels/activity');
 });

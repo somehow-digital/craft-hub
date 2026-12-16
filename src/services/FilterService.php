@@ -25,6 +25,7 @@ use SomehowDigital\Craft\Hub\helpers\Row;
 use SomehowDigital\Craft\Hub\models\EntryStatistics;
 use SomehowDigital\Craft\Hub\models\FilterParams;
 use SomehowDigital\Craft\Hub\models\SavedFilter;
+use SomehowDigital\Craft\Hub\models\Settings;
 use SomehowDigital\Craft\Hub\models\UserFilter;
 use yii\base\Component;
 use yii\caching\CacheInterface;
@@ -61,6 +62,7 @@ final class FilterService extends Component implements ThresholdsProviderInterfa
 		private readonly SiteScopeService $siteScope,
 		private readonly Connection $db,
 		private readonly CacheInterface $cache,
+		private readonly Settings $settings,
 		private readonly ?WebUser $user = null,
 		array $config = [],
 	) {
@@ -81,6 +83,7 @@ final class FilterService extends Component implements ThresholdsProviderInterfa
 				'editedByMe' => $this->defaultFilter(Craft::t('hub', 'Last edited by me'), Craft::t('hub', 'Entries you were the last person to edit.'), 'user-pen', ['editor' => FilterParams::ME]),
 				'myDrafts' => $this->defaultFilter(Craft::t('hub', 'My drafts'), Craft::t('hub', 'Entries with drafts or unsaved changes of yours.'), 'file-pen', ['myDrafts' => '1']),
 				'unreferenced' => $this->defaultFilter(Craft::t('hub', 'Unreferenced entries'), Craft::t('hub', 'Entries no element references, through a relation field or rich text.'), 'link-slash', ['usage' => EntryService::USAGE_UNREFERENCED]),
+				...($this->settings->enableUsage ? ['unshown' => $this->defaultFilter(Craft::t('hub', 'Entries not on any page'), Craft::t('hub', 'Entries no page of the site has shown lately.'), 'browser', ['pages' => UsageService::PAGES_UNSHOWN])] : []),
 				'stale' => $this->defaultFilter(Craft::t('hub', 'Stale entries'), fn(int $months) => Craft::t('hub', 'Entries no person has edited for {months, plural, =1{one month} other{# months}}.', ['months' => $months]), 'clock', ['stale' => '1'], $this->monthsThreshold(Craft::t('hub', 'Entries no person has edited within this many months are stale.'))),
 				'drafts' => $this->defaultFilter(Craft::t('hub', 'Entries with drafts'), Craft::t('hub', 'Entries with drafts that are neither published nor discarded.'), 'pen-to-square', ['drafts' => '1']),
 				'disabled' => $this->defaultFilter(Craft::t('hub', 'Disabled entries'), Craft::t('hub', 'Entries that are disabled.'), 'eye-slash', ['status' => 'disabled']),
@@ -91,6 +94,7 @@ final class FilterService extends Component implements ThresholdsProviderInterfa
 			CheckKind::Assets->value => [
 				'mine' => $this->defaultFilter(Craft::t('hub', 'My uploads'), Craft::t('hub', 'Assets you uploaded.'), 'upload', ['uploader' => FilterParams::ME]),
 				'unused' => $this->defaultFilter(Craft::t('hub', 'Unreferenced assets'), Craft::t('hub', 'Assets no element references.'), 'link-slash', ['usage' => FileService::USAGE_UNUSED]),
+				...($this->settings->enableUsage ? ['unshown' => $this->defaultFilter(Craft::t('hub', 'Assets not on any page'), Craft::t('hub', 'Assets no page of the site has shown lately.'), 'browser', ['pages' => UsageService::PAGES_UNSHOWN])] : []),
 				'missingAlt' => $this->defaultFilter(Craft::t('hub', 'Images without alternative text'), Craft::t('hub', 'Images without alternative text.'), 'universal-access', ['alt' => '1']),
 				'large' => $this->defaultFilter(Craft::t('hub', 'Large files'), fn(int $size) => Craft::t('hub', 'Files larger than {size, number} MB.', ['size' => $size]), 'weight-hanging', fn(int $size): array => ['sizeMin' => (string) $size], ['label' => Craft::t('hub', 'Threshold'), 'instructions' => Craft::t('hub', 'Files larger than this many megabytes are large.'), 'unit' => 'MB', 'default' => 5]),
 				'oversized' => $this->defaultFilter(Craft::t('hub', 'Oversized images'), fn(int $pixels) => Craft::t('hub', 'Images wider or taller than {pixels, number} px.', ['pixels' => $pixels]), 'expand', ['oversized' => '1'], ['label' => Craft::t('hub', 'Threshold'), 'instructions' => Craft::t('hub', 'Images wider or taller than this many pixels are oversized.'), 'unit' => 'px', 'default' => 4000]),

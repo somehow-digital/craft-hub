@@ -66,6 +66,17 @@ final class Settings extends Model
 	public bool $activityDrafts = false;
 
 	/**
+	 * Whether the entries and assets the pages of the site load are recorded, so their usage tabs show the pages they're
+	 * shown on, see UsageService.
+	 */
+	public bool $enableUsage = true;
+
+	/**
+	 * Pages not seen for this many days are forgotten, along with Craft's garbage; 0 keeps them forever.
+	 */
+	public int $usageRetentionDays = 90;
+
+	/**
 	 * Whether the entries and assets pages have a trash tab, listing the items in the trash to restore or delete them
 	 * permanently, for users who may view it.
 	 */
@@ -84,8 +95,8 @@ final class Settings extends Model
 	protected function defineRules(): array
 	{
 		return [
-			[['enableLabels', 'enableMaintainers', 'enableDiagnostics', 'enableStatistics', 'enableSnapshots', 'enableActivity', 'activityDrafts', 'enableTrash', 'keepTrashedFiles'], 'boolean'],
-			[['activityRetentionDays', 'snapshotRetentionDays'], 'integer', 'min' => 0],
+			[['enableLabels', 'enableMaintainers', 'enableDiagnostics', 'enableStatistics', 'enableSnapshots', 'enableActivity', 'activityDrafts', 'enableUsage', 'enableTrash', 'keepTrashedFiles'], 'boolean'],
+			[['activityRetentionDays', 'snapshotRetentionDays', 'usageRetentionDays'], 'integer', 'min' => 0],
 			[['snapshotInterval'], 'integer', 'min' => 1],
 		];
 	}
