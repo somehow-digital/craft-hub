@@ -1,6 +1,7 @@
 /vendor/
 /.deptrac.cache
 /.phpunit.cache/
+composer.lock
 /.twig-cs-fixer.cache
 /.vite-hooks/_/
 /node_modules/
