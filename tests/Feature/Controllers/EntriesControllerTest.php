@@ -291,7 +291,7 @@ it('shows the drafts of entries without versioning on the history tab', function
  *
  * @param array<int,array<string,string>> $previewTargets
  */
-function openRevision(TestCase $test, array $previewTargets): ?string
+function openRevision(TestCase $test, array $previewTargets): string|false|null
 {
 	(function () use ($previewTargets): void {
 		$this->sections[1]['previewTargets'] = $previewTargets;

@@ -190,7 +190,7 @@ final class UserService extends Component
 	/**
 	 * What eager-loads the photos of users, with their thumbnails, under the given path, like `authors.photo`.
 	 *
-	 * @return array{0:string,1:array{withTransforms:array<int,array{width:int,height:int,mode:string}>}}
+	 * @return list{0:string,1:array{withTransforms:array<int,array{width:int,height:int,mode:string}>}}
 	 */
 	public function photoPlan(string $path = 'photo'): array
 	{

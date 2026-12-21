@@ -31,7 +31,7 @@ final readonly class Paginator
 	 *
 	 * @template T
 	 * @param array<array-key,T> $items
-	 * @return array{0:Paginate,1:array<array-key,T>}
+	 * @return list{0:Paginate,1:array<array-key,T>}
 	 */
 	public function items(array $items): array
 	{
@@ -44,7 +44,7 @@ final readonly class Paginator
 	 * @template K of array-key
 	 * @template T
 	 * @param Closure(int,int):array<K,T> $load the items of the page, by their offset and limit
-	 * @return array{0:Paginate,1:array<K,T>}
+	 * @return list{0:Paginate,1:array<K,T>}
 	 */
 	public function paginate(int $total, Closure $load): array
 	{

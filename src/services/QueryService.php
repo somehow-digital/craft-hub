@@ -361,7 +361,7 @@ final class QueryService extends Component
 	 * The columns of the order of a page, selected as `hubSort0` and so on, and the order by those.
 	 *
 	 * @param array<string,int> $orderBy
-	 * @return array{0:array<string,string>,1:array<string,int>}
+	 * @return list{0:array<string,string>,1:array<string,int>}
 	 */
 	private function sortColumns(array $orderBy): array
 	{
@@ -400,7 +400,7 @@ final class QueryService extends Component
 	 *
 	 * @param string[] $sql columns and conditions evaluated on the rows
 	 * @param ElementQuery<array-key,covariant ElementInterface> $query
-	 * @return array{0:Query<array-key,mixed>,1:bool}
+	 * @return list{0:Query<array-key,mixed>,1:bool}
 	 */
 	private function elementRows(ElementQuery $query, array $sql): array
 	{
@@ -558,7 +558,7 @@ final class QueryService extends Component
 	 *
 	 * @template T of \craft\base\ElementInterface
 	 * @param ElementQuery<array-key,covariant T> $query
-	 * @return array{0:Paginate,1:array<int,T>}
+	 * @return list{0:Paginate,1:array<int,T>}
 	 */
 	public function paginate(Paginator $paginator, ElementQuery $query): array
 	{
@@ -573,7 +573,7 @@ final class QueryService extends Component
 	 *
 	 * @template T of \craft\base\ElementInterface
 	 * @param ElementQuery<array-key,covariant T> $query
-	 * @return array{0:Paginate,1:array<int,T>}
+	 * @return list{0:Paginate,1:array<int,T>}
 	 */
 	public function paginateQuery(Paginator $paginator, ElementQuery $query): array
 	{
@@ -596,7 +596,7 @@ final class QueryService extends Component
 	/**
 	 * Paginates the rows of a query, for lists that aren't of elements, like the activity log.
 	 *
-	 * @return array{0:Paginate,1:array<int,array<string,mixed>>}
+	 * @return list{0:Paginate,1:array<int,array<string,mixed>>}
 	 *
 	 * @param Query<array-key,mixed> $query
 	 */

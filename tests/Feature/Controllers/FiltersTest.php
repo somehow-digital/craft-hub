@@ -25,7 +25,7 @@ beforeEach(function (): void {
  *
  * @param array<string,mixed> $query
  */
-function openList(TestCase $test, string $class, array $query = [], bool $inPlace = false): ?string
+function openList(TestCase $test, string $class, array $query = [], bool $inPlace = false): string|false|null
 {
 	(fn() => $this->request($query))->call($test);
 	mocked(Craft::$app->getUser())->shouldReceive('getIdentity')->andReturn(new User(['id' => 1, 'username' => 'admin', 'admin' => true]));

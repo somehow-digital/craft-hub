@@ -58,8 +58,9 @@ final class FiltersController extends BaseController
 		$kinds = [];
 		$panels = [];
 		foreach (CheckKind::cases() as $kind) {
-			$kinds[$kind->value] = ['kind' => $kind, 'filters' => array_values($filters->getFilters($kind))];
-			$panels["hub-filters-{$kind->value}"] = fn(): array => ['hub/_panels/settings/filters', $kinds[$kind->value]];
+			$variables = ['kind' => $kind, 'filters' => array_values($filters->getFilters($kind))];
+			$kinds[$kind->value] = $variables;
+			$panels["hub-filters-{$kind->value}"] = fn(): array => ['hub/_panels/settings/filters', $variables];
 		}
 
 		if (($panel = $this->renderPanel($panels)) instanceof Response) {

@@ -421,7 +421,7 @@ final class ReferenceService extends Component
 	 * source element's `id`, `type` and the `fieldId` they reference them through.
 	 *
 	 * @param int|int[]|Query<array-key,mixed> $targetIds
-	 * @return array{0:Query<array-key,mixed>,1:Query<array-key,mixed>}
+	 * @return list{0:Query<array-key,mixed>,1:Query<array-key,mixed>}
 	 */
 	private function sourceQueries(int|array|Query $targetIds): array
 	{
