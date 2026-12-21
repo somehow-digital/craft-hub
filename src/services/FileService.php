@@ -428,7 +428,7 @@ final class FileService extends Component
 	 *
 	 * @param int[] $ids
 	 * @param int[]|null $transformIds
-	 * @return array{0:Asset[],1:array<int,array<int,array<string,mixed>>>} the files, and their transforms by their ID
+	 * @return list{0:Asset[],1:array<int,array<int,array<string,mixed>>>} the files, and their transforms by their ID
 	 */
 	public function getDeletableTransforms(array $ids, ?array $transformIds = null): array
 	{

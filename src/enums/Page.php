@@ -187,7 +187,7 @@ enum Page: string
 	/**
 	 * Labels of the permissions viewing the page, labeling its items and bulk-editing them, in that order.
 	 *
-	 * @return array{0:string,1:string,2:string}
+	 * @return list{0:string,1:string,2:string}
 	 */
 	public function permissionLabels(): array
 	{

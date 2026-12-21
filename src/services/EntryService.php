@@ -341,7 +341,7 @@ final class EntryService extends Component
 	 * entry's ID; entries without any are left out. Provisional drafts, the unsaved changes of each user, are kept.
 	 *
 	 * @param int[] $ids
-	 * @return array{0:Entry[],1:array<int,Entry[]>} the entries, and their drafts by their ID
+	 * @return list{0:Entry[],1:array<int,Entry[]>} the entries, and their drafts by their ID
 	 */
 	public function getDeletableDrafts(array $ids): array
 	{

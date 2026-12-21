@@ -52,8 +52,9 @@ final class ChecksController extends BaseController
 		$kinds = [];
 		$panels = [];
 		foreach (CheckKind::cases() as $kind) {
-			$kinds[$kind->value] = ['kind' => $kind, 'checks' => array_values($diagnostics->getDefinitions($kind))];
-			$panels["hub-checks-{$kind->value}"] = fn(): array => ['hub/_panels/settings/checks', $kinds[$kind->value]];
+			$variables = ['kind' => $kind, 'checks' => array_values($diagnostics->getDefinitions($kind))];
+			$kinds[$kind->value] = $variables;
+			$panels["hub-checks-{$kind->value}"] = fn(): array => ['hub/_panels/settings/checks', $variables];
 		}
 
 		if (($panel = $this->renderPanel($panels)) instanceof Response) {

@@ -83,7 +83,7 @@ final class ChangeGroups extends BaseBulkAction
 	 * IDs of the groups to add users to and to remove them from, among those the user may assign.
 	 *
 	 * @param array<string,mixed> $params
-	 * @return array{0:list<int>,1:list<int>}
+	 * @return list{0:list<int>,1:list<int>}
 	 */
 	private function changes(array $params): array
 	{

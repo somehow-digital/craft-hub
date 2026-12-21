@@ -20,7 +20,7 @@ class FakeCommand extends Command
 {
 	protected function queryInternal($method, $fetchMode = null): mixed
 	{
-		$query = $this->db->findElementQuery($this->getSql());
+		$query = $this->db->findElementQuery($this->getSql() ?? '');
 
 		if ($query !== null) {
 			return $this->answerElementQuery($query, $method, $fetchMode);
