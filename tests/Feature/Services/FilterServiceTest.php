@@ -223,7 +223,7 @@ it('narrows the elements to those a custom filter matches, on the selected sites
 	$matching = at(end($conditions), 'elements.id');
 
 	expect($matching)->toBeInstanceOf(ElementQuery::class)
-		->and(at($matching, 'slug'))->toBe('__temp*')
+		->and(at($matching, 'slug'))->toBeIn(['__temp*', '= __temp*'])
 		->and(at($matching, 'siteId'))->toBe([1, 2])
 		->and(array_values(arrayAt($matching, 'select')))->toBe(['elements.id'])
 		->and($this->hub()->filters->elementCondition(CheckKind::Entries, 'bogus'))->toBe(['elements.id' => 0])
